@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#162c25">
+  <meta name="theme-color" content="#151917">
   <title>Control | Excavadora IoT</title>
   <link rel="icon" href="./assets/favicon/excavadora-192.png">
   <link rel="apple-touch-icon" href="./assets/favicon/excavadora-192.png">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/control-model.css">
   <link rel="stylesheet" href="./css/control-mobile.css">
@@ -21,7 +20,7 @@
     <a class="brand" href="./" aria-label="Excavadora IoT"><img src="./assets/favicon/excavadora-192.png" alt=""><span>Excavadora IoT</span></a>
     <nav class="main-nav" aria-label="Páginas">
       <a href="./" aria-current="page">Control</a><a href="./monitor.html">Monitoreo</a>
-      <a href="./iniciar-sesion.html" data-sign-in hidden>Iniciar sesión</a>
+      <a href="./iniciar-sesion.html" data-sign-in hidden>Entrar con una cuenta</a>
     </nav>
     <a id="install" class="subtle apk-download" href="./assets/downloads/Mando-IoT-Usuarios-1.11.apk"
       download hidden aria-label="Instalar Mando IoT para Android">Instalar</a>
@@ -33,7 +32,7 @@
   </header>
   <main class="shell">
     <div class="title page-heading">
-      <h1>Control del vehículo</h1>
+      <h1>Control de la excavadora</h1>
       <p class="status" id="status" data-state="pending" aria-live="polite">Cargando…</p>
     </div>
     <svg class="excavator-paints" width="0" height="0" aria-hidden="true" focusable="false">
@@ -52,8 +51,8 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="welcome-excavator" width="440" height="216" viewBox="0 0 440 216" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <linearGradient id="sky" x2="0" y2="1">
-            <stop stop-color="#162c25"/>
-            <stop offset="1" stop-color="#355346"/>
+            <stop stop-color="#161916"/>
+            <stop offset="1" stop-color="#454035"/>
           </linearGradient>
           <pattern id="survey-grid" width="24" height="24" patternUnits="userSpaceOnUse">
             <path d="M24 0H0V24" fill="none" stroke="#e6eee2" stroke-opacity=".08"/>
@@ -64,13 +63,13 @@
         <circle cx="298" cy="80" r="53" fill="#f7cb78" opacity=".09"/>
         <circle cx="298" cy="80" r="43" fill="#f7cb78" opacity=".22"/>
         <circle cx="298" cy="80" r="35" fill="#f7cb78"/>
-        <path d="M0 148 54 113 91 126l33-26 69 36 38-21 33 14 56-35 34 17 38-21 48 27v99H0Z" fill="#354e42"/>
-        <path d="m0 157 42-12 38 5 29 12 58-5 57-15 41 5 34 13 61-16 80 4v68H0Z" fill="#294237"/>
-        <path d="M0 179c73 1 113-5 177-2 164 6 211-7 263-2v41H0Z" fill="#1b352c"/>
+        <path d="M0 148 54 113 91 126l33-26 69 36 38-21 33 14 56-35 34 17 38-21 48 27v99H0Z" fill="#494337"/>
+        <path d="m0 157 42-12 38 5 29 12 58-5 57-15 41 5 34 13 61-16 80 4v68H0Z" fill="#332f27"/>
+        <path d="M0 179c73 1 113-5 177-2 164 6 211-7 263-2v41H0Z" fill="#252720"/>
         <path d="M19 196h27m13 0h16m286 0h26m12 0h19m-397-9h10m371-3h18" stroke="#91a38b" stroke-opacity=".35" stroke-linecap="round"/>
         <ellipse cx="220" cy="188" rx="144" ry="9" fill="#142922"/>
 
-        <g id="welcome-machine" stroke="#182d26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <g stroke="#182d26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
           <g class="digger-arm">
             <path d="m149 136-24-45-23-21-13 9 22 24 14 45Z" fill="url(#paint)"/>
             <path d="m99 72-14 7-25 64 15 8 27-52 9-11Z" fill="url(#paint)"/>
@@ -127,17 +126,11 @@
             <button type="button" class="login-reveal" aria-controls="token" aria-pressed="false">Mostrar</button>
           </div>
         </div>
-        <button type="submit" class="primary login-connect" disabled>Conectar</button>
+        <button type="submit" class="primary login-connect" disabled>Conectar con código</button>
         <label class="remember-code"><input id="remember-code" type="checkbox"> Recordar código en este dispositivo</label>
       </form>
     </div>
     <section id="controls" class="console" hidden>
-      <div class="menu-arrival" aria-hidden="true">
-        <svg class="menu-excavator" width="230" height="98" viewBox="24 39 360 154">
-          <ellipse cx="215" cy="188" rx="126" ry="4" fill="#162c25" opacity=".18"/>
-          <use href="#welcome-machine"/>
-        </svg>
-      </div>
       <section class="toolbar card" aria-labelledby="mode-heading">
         <div class="toolbar-top">
           <div class="toolbar-heading">
@@ -147,8 +140,8 @@
           <div class="toolbar-tools">
             <label for="operation-mode">Modo</label>
             <select id="operation-mode">
-              <option value="physical">Carro físico</option>
-              <option value="rest">Práctica REST · solo registro</option>
+              <option value="physical">Vehículo real</option>
+              <option value="rest">Práctica</option>
             </select>
             <button id="open-bindings" type="button" aria-haspopup="dialog">Teclado y mando</button>
           </div>
@@ -156,7 +149,7 @@
         <div class="mode-buttons">
           <button id="arm" type="button" aria-pressed="false"><strong>Manual</strong><span>Joysticks</span></button>
           <button id="start-camera" type="button" aria-pressed="false" hidden disabled><strong>Cámara</strong><span>Gestos con la mano</span></button>
-          <button id="listen-voice" type="button" aria-pressed="false" hidden disabled><strong>Kiwi</strong><span>Control por voz</span></button>
+          <button id="listen-voice" type="button" aria-pressed="false" hidden disabled><strong>Voz · Kiwi</strong><span>Di una orden en voz alta</span></button>
           <button id="start-gyro" type="button" aria-pressed="false" hidden disabled><strong>Giroscopio</strong><span>Inclina el teléfono</span></button>
         </div>
         <div class="mode-feedback">
@@ -218,33 +211,42 @@
               <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M14 5a7 7 0 0 1 0 14h-2V5zM3 7h5m-5 5h5m-5 5h5"/>
               </svg>
+              <span>Luces</span>
             </button>
             <button type="button" data-code="6" aria-label="Velocidad" title="Velocidad">
               <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5.6 18.4a9 9 0 1 1 12.8 0H5.6ZM6 12h1m5-6v1m5 5h1m-6 2 3-3"/>
               </svg>
+              <span>Velocidad</span>
             </button>
             <button type="button" data-code="5" aria-label="Silencio" title="Silencio">
               <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/>
               </svg>
+              <span>Silencio</span>
             </button>
             <button type="button" data-code="9" aria-label="Encender" title="Encender">
               <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3v8m-4-5a8 8 0 1 0 8 0"/>
               </svg>
+              <span>Encender</span>
             </button>
             <button type="button" data-code="14" aria-label="Apagar" title="Apagar">
               <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3v5m4-2a8 8 0 0 1 4 7m-2.3 5.7A8 8 0 0 1 6.3 7.3M3 4l18 17"/>
               </svg>
+              <span>Apagar</span>
             </button>
           </div>
         </section>
         <section class="card demo" aria-labelledby="demo-heading">
           <h2 id="demo-heading">Demostraciones</h2>
           <select id="demo" aria-label="Demo guardada"><option value="">Elige una demo</option></select>
-          <button type="button" class="primary" id="run-demo">Ejecutar</button>
+          <button type="button" class="primary" id="run-demo" aria-describedby="demo-mode-note">Ejecutar</button>
+          <p class="demo-mode-note" id="demo-mode-note">
+            <span class="demo-physical-note">La demo mueve el vehículo real.</span>
+            <span class="demo-practice-note">La práctica registra los movimientos sin mover el vehículo.</span>
+          </p>
         </section>
       </div>
     </section>
@@ -253,10 +255,10 @@
       <p id="notice" class="notice" aria-live="polite"></p>
     </div>
   </main>
-  <aside class="connection-strip d-flex flex-wrap gap-2" aria-label="Conectividad">
-    <span>WebSocket WSS · <b id="ws-health">Desconectado</b></span>
-    <span title="Disponibilidad HTTPS del contrato OpenAPI">API AWS · <b id="api-health">Comprobando</b></span>
-    <span>Amazon RDS · <b id="rds-health">Sin verificar</b></span>
+  <aside class="connection-strip" aria-label="Conectividad">
+    <span title="WebSocket WSS">Enlace <b id="ws-health">Desconectado</b></span>
+    <span title="Disponibilidad HTTPS del contrato OpenAPI">Servidor <b id="api-health">Comprobando</b></span>
+    <span title="Amazon RDS">Base de datos <b id="rds-health">Sin verificar</b></span>
   </aside>
   <footer class="site-footer">
     <span>Proyecto de Rodrigo Del Villar · 2026</span>

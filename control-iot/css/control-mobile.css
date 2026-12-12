@@ -190,6 +190,12 @@
   gap: 3px;
 }
 
+@media (max-width: 360px) and (orientation: portrait) {
+  .control-page[data-mobile-control] .control-commands .button-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .control-page[data-mobile-control] .control-commands .demo { grid-template-columns: minmax(0, 1fr) auto; }
 .control-page[data-mobile-control] .control-commands .demo button { grid-row: auto; }
 .control-page[data-mobile-control] .control-commands button,

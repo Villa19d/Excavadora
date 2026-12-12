@@ -3,10 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#162c25">
+  <meta name="theme-color" content="#151917">
   <title>Monitor | Excavadora IoT</title>
   <link rel="icon" href="./assets/favicon/excavadora-192.png">
-  <link rel="stylesheet" href="./css/bootstrap-grid.min.css">
   <link rel="stylesheet" href="./css/styles.css">
   <script type="module" src="./js/monitor.js"></script>
 </head>
@@ -15,7 +14,7 @@
     <a class="brand" href="./"><img src="./assets/favicon/excavadora-192.png" alt="">Excavadora IoT</a>
     <nav class="main-nav" aria-label="Páginas">
       <a href="./">Control</a><a href="./monitor.html" aria-current="page">Monitoreo</a>
-      <a href="./iniciar-sesion.html" data-sign-in hidden>Iniciar sesión</a>
+      <a href="./iniciar-sesion.html" data-sign-in hidden>Entrar con una cuenta</a>
       <a data-swagger aria-label="Documentación de la API">API</a>
     </nav>
     <button id="logout" type="button" class="subtle session-end" hidden>Cerrar sesión</button>
@@ -36,7 +35,7 @@
           <button type="button" class="login-reveal" aria-controls="token" aria-pressed="false">Mostrar</button>
         </div>
       </div>
-      <button type="submit" class="primary login-connect" disabled>Conectar</button>
+      <button type="submit" class="primary login-connect" disabled>Conectar con código</button>
       <label class="remember-code"><input id="remember-code" type="checkbox"> Recordar código en este dispositivo</label>
     </form>
     <div id="monitor" hidden>
@@ -69,10 +68,10 @@
     </div>
     <p id="notice" class="notice" aria-live="polite"></p>
   </main>
-  <aside class="connection-strip d-flex flex-wrap gap-2" aria-label="Conectividad">
-    <span>WebSocket WSS · <b id="ws-health">Desconectado</b></span>
-    <span title="Disponibilidad HTTPS del contrato OpenAPI">API AWS · <b id="api-health">Comprobando</b></span>
-    <span>Amazon RDS · <b id="rds-health">Sin verificar</b></span>
+  <aside class="connection-strip" aria-label="Conectividad">
+    <span title="WebSocket WSS">Enlace <b id="ws-health">Desconectado</b></span>
+    <span title="Disponibilidad HTTPS del contrato OpenAPI">Servidor <b id="api-health">Comprobando</b></span>
+    <span title="Amazon RDS">Base de datos <b id="rds-health">Sin verificar</b></span>
   </aside>
   <footer class="site-footer">
     <span>Proyecto de Rodrigo Del Villar · 2026</span>

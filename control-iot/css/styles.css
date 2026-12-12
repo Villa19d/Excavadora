@@ -288,39 +288,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 }
 .control-page .shell:has(.login-welcome .login:not([hidden])) {
   grid-template-rows: auto auto auto;
-  align-content: start;
-}
-.menu-arrival { display: none; }
-.control-page .console:not([hidden]) > .menu-arrival {
-  --arrival-duration: 2.2s;
-  --arrival-travel: clamp(52px, 19vw, 100px);
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: #f3f1e9;
-  pointer-events: none;
-  visibility: hidden;
-  animation: menu-crossfade var(--arrival-duration) ease-out;
-}
-.menu-excavator {
-  display: block;
-  width: min(240px, 54%, 56dvh);
-  height: auto;
-  animation: excavator-arrival var(--arrival-duration) ease-in-out;
-}
-@keyframes menu-crossfade {
-  0%, 66% { opacity: 1; visibility: visible; }
-  100% { opacity: 0; visibility: hidden; }
-}
-@keyframes excavator-arrival {
-  from { transform: translateX(calc(-1 * var(--arrival-travel))); }
-  62%, 100% { transform: translateX(var(--arrival-travel)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .control-page .console:not([hidden]) > .menu-arrival { --arrival-travel: 26px; }
+  align-content: safe center;
 }
 .control-page .console {
   display: grid;
@@ -782,4 +750,196 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   .control-page .gesture-preview { width: 100%; overflow: hidden; }
   .control-page .gesture-preview video { margin-inline: auto; }
   .control-page .gesture-movement { font-size: .65rem; padding: 2px 4px; bottom: 2px; left: 2px; }
+}
+
+/* Paleta de la cabina y del monitor. */
+.control-page,
+.monitor-page {
+  --green: #252b26;
+  --paper: #fffaf0;
+  --line: #d8cfc0;
+  --amber: #f6a529;
+  --muted: #555b51;
+  color: #242923;
+  background: #f4efe5;
+}
+
+:is(.control-page, .monitor-page) .header {
+  background: #151917;
+  border-bottom: 1px solid #393d33;
+}
+
+:is(.control-page, .monitor-page) .main-nav a[aria-current] {
+  background: #30291d;
+  color: #ffca73;
+}
+
+:is(.control-page, .monitor-page) .subtle {
+  background: #2c332e;
+  border-color: #53594c;
+}
+
+.control-page .stop-control {
+  background: #a32c23;
+  border-color: #de7164;
+  color: #fffaf6;
+}
+
+:is(.control-page, .monitor-page) .page-heading h1 {
+  font-family: "Barlow Condensed", "Bahnschrift", system-ui, sans-serif;
+  font-weight: 760;
+  letter-spacing: -.035em;
+}
+
+.control-page .shell:has(.login-welcome .login:not([hidden])) .page-heading {
+  width: min(100%, 920px);
+  margin-inline: auto;
+}
+
+.control-page .login-welcome:has(.login:not([hidden])) {
+  padding: clamp(8px, 1.4vw, 14px);
+  border: 1px solid #353830;
+  border-radius: 20px;
+  background: #1e221d;
+  box-shadow: 0 18px 48px #30261523;
+}
+
+.control-page .welcome-excavator {
+  border-radius: 12px;
+  outline: 1px solid #eeb65a36;
+  outline-offset: -1px;
+}
+
+.control-page .login-welcome .login {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 12px;
+  padding: clamp(12px, 2.6vw, 26px);
+  gap: 8px;
+}
+
+:is(.control-page, .monitor-page) .remember-code {
+  min-height: 44px;
+  gap: 8px;
+  cursor: pointer;
+}
+:is(.control-page, .monitor-page) .remember-code input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: none;
+}
+
+.control-page .console .card,
+.monitor-page .monitor-card {
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #221a0c0d;
+}
+
+.control-page .stick-card {
+  background: linear-gradient(154deg, #fffaf0, #eee4d4);
+  border-top-color: #c4b392;
+}
+
+.control-page .stick {
+  color: #f4efe5;
+  border-color: #6e6654;
+  background: radial-gradient(circle, #1a201c 24%, #343b33 25% 47%, #444a3e 48% 64%, #262c26 65%);
+  box-shadow: inset 0 0 0 4px #14191455, 0 3px 6px #15191721;
+}
+
+.control-page .stick .knob {
+  background: #272d27;
+  border-color: #dba75d;
+}
+
+.control-page .control-model {
+  border: 1px solid #444a3e;
+  box-shadow: 0 4px 16px #1519172b;
+}
+
+.control-page .control-model :is(button, p, output) {
+  background: #1c221fee;
+  color: #fff3db;
+}
+
+.control-page .button-grid button {
+  align-content: center;
+  grid-template-rows: auto auto;
+  gap: 3px;
+  color: #333a30;
+  background: #fffaf0;
+  font-size: .82rem;
+  line-height: 1.12;
+}
+
+.control-page .button-grid button[data-active] {
+  border-color: #8b5a19;
+  background: #ffe3ad;
+  box-shadow: inset 0 0 0 1px #8b5a19;
+}
+
+.control-page .button-grid svg { width: clamp(15px, 4vw, 23px); height: auto; }
+
+.control-page .demo-mode-note {
+  grid-column: 1 / -1;
+  margin: 1px 0 0;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.2;
+}
+.control-page .demo-mode-note > span { display: none; }
+.control-page:has(#operation-mode option[value="physical"]:checked) .demo-physical-note,
+.control-page:has(#operation-mode option[value="rest"]:checked) .demo-practice-note { display: inline; }
+
+:is(.control-page, .monitor-page) .connection-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  background: #eae1d3;
+  border-top: 1px solid #d8cfc0;
+}
+
+:is(.control-page, .monitor-page) .connection-strip > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+:is(.control-page, .monitor-page) .connection-strip > span + span {
+  border-inline-start: 1px solid #c4b8a5;
+  padding-inline-start: 8px;
+}
+
+.monitor-page .monitor-card:nth-child(-n+2) { border-top: 3px solid #ad6f19; }
+.monitor-page .monitor-card :is(#last-command, #device-report-status) {
+  display: block;
+  margin-top: 8px;
+  font-size: clamp(1.15rem, 2.6vw, 1.7rem);
+  line-height: 1.22;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 820px) and (min-height: 600px) {
+  .control-page .shell:has(.login-welcome .login:not([hidden])) .page-heading h1 {
+    font-size: clamp(2.2rem, 5vw, 4rem);
+  }
+  .control-page .login-welcome:has(.login:not([hidden])) {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  .control-page .welcome-excavator { max-height: min(340px, 46dvh); }
+}
+
+@media (max-width: 600px) {
+  .control-page .button-grid button { font-size: .74rem; }
+  :is(.control-page, .monitor-page) .connection-strip > span + span {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+  .control-page .button-grid button { gap: 1px; font-size: .72rem; }
+  .control-page .button-grid svg { width: 16px; }
 }
