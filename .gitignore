@@ -1,0 +1,26 @@
+.venv/
+.venv-lab/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+firmware/**/config_carro.h
+firmware/**/build/
+*.bin
+*.elf
+*.map
+
+# Aplicación de escritorio: dependencias, panel generado y binarios.
+desktop/node_modules/
+desktop/dist/
+desktop/assets/panel/
+
+# Firma Android privada y artefactos intermedios.
+*.jks
+*.keystore
+*.p12
+android-usuarios/build/
+android-usuarios/.gradle/
+android-usuarios/local.properties

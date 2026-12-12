@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#162c25"><title>Gemelo digital | Excavadora IoT</title>
+  <link rel="icon" href="./assets/favicon/excavadora-192.png">
+  <link rel="stylesheet" href="./css/styles.css"><link rel="stylesheet" href="./css/twin.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script>
+  <script type="module" src="./js/twin-entry.js"></script>
+</head>
+<body class="twin-page">
+  <header class="header">
+    <a class="brand" href="./iniciar-sesion.html"><img src="./assets/favicon/excavadora-192.png" alt=""><span>Excavadora IoT</span></a>
+    <nav class="main-nav" aria-label="Páginas"><a href="./exhibicion.html">Exhibición</a><a href="./iniciar-sesion.html" data-sign-in>Iniciar sesión</a></nav>
+    <button type="button" id="twin-stop" class="danger">■ DETENER</button>
+    <button id="logout" type="button" class="subtle session-end" hidden>Cerrar sesión</button>
+  </header>
+  <main class="twin-shell">
+    <div class="twin-heading"><div><span class="twin-eyebrow">PRÁCTICA 5.4 · MODELO ARTICULADO</span><h1>Tu excavadora, en 3D</h1></div><span class="twin-badge" id="twin-mode-label">DEMO · sin hardware</span></div>
+    <section class="twin-toolbar card" aria-label="Modalidad y entrada">
+      <label>Modalidad <select id="twin-mode"><option value="demo">DEMO · simulación local</option><option value="real">REAL · unidad autorizada</option></select></label>
+      <label>Control <select id="twin-source"><option value="manual">Joysticks y teclado</option><option value="gesture">Gestos con cámara</option><option value="gyro">Giroscopio del móvil</option><option value="voice">Voz · Kiwi</option></select></label>
+      <button class="primary" type="button" id="twin-arm" disabled>Activar control</button>
+      <button type="button" id="twin-connect" hidden>Conectar unidad</button>
+      <span id="twin-unit">Unidad de referencia · 20 cm</span>
+    </section>
+    <div class="twin-workspace">
+      <section class="twin-stage" aria-label="Visor tridimensional">
+        <div class="twin-viewport" id="twin-viewport"><p class="twin-loading" id="twin-loading" role="status">Cargando el modelo 3D…</p></div>
+        <div class="twin-stage-top"><span class="twin-tag">LARGO TOTAL ≈ 20 cm</span><span class="twin-tag" id="twin-pose">Pose simulada</span></div>
+        <div class="twin-stage-bottom"><span>Arrastra para girar · pellizca para acercar</span><span id="twin-stats">— FPS</span></div>
+        <div class="twin-view-tools" aria-label="Vistas del modelo">
+          <select id="twin-view" aria-label="Vista"><option value="perspective">Perspectiva</option><option value="front">Frente</option><option value="rear">Atrás</option><option value="left">Izquierda</option><option value="right">Derecha</option><option value="top">Arriba</option><option value="bottom">Abajo</option></select>
+          <button type="button" id="twin-reset-view">Restablecer vista</button><button type="button" id="twin-fullscreen">Pantalla completa</button>
+        </div>
+      </section>
+      <aside class="twin-sidebar">
+        <section class="card twin-telemetry"><h2>Actividad</h2><p id="twin-last">Sin movimiento</p><p id="twin-status" role="status">Iniciando simulador…</p><dl><dt>Recepción WSS → render</dt><dd id="twin-latency">Sin muestras</dd><dt>Posición física</dt><dd>Sin sensores</dd></dl></section>
+        <section class="card twin-joints" id="twin-joints"><h2>Articulaciones · solo DEMO</h2><div id="twin-joint-sliders"></div><button type="button" id="twin-reset-pose">Restablecer pose simulada</button></section>
+        <section class="card twin-camera" id="twin-camera" hidden><video id="twin-video" playsinline muted></video><canvas id="twin-landmarks" aria-hidden="true"></canvas><p id="twin-input-status" role="status"></p></section>
+      </aside>
+    </div>
+    <section class="twin-controls card" id="twin-manual" aria-label="Joysticks de simulación y control">
+      <div class="twin-stick-column"><h2>Vehículo <small>W A S D</small></h2><div class="stick" id="twin-vehicle-stick" role="group" aria-label="Joystick del vehículo"><span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span></div></div>
+      <div class="twin-control-hint"><strong>Mantén para mover.<br>Suelta para detener.</strong><p>Espacio: parada prioritaria</p><p id="twin-instruction">Activa el control para empezar.</p><button type="button" id="twin-tour">Demostración local</button></div>
+      <div class="twin-stick-column"><h2>Pala <small>Flechas</small></h2><div class="stick" id="twin-bucket-stick" role="group" aria-label="Joystick de pala"><span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span></div></div>
+    </section>
+    <p class="twin-reference">Modelo construido en código a partir de seis fotografías de tu excavadora 970: cabina protegida, orugas con relieves, ventilación y mecanismo articulado del cucharón. Largo total aproximado: 20 cm. Proporciones estimadas; límites y velocidades pendientes de calibración física.</p>
+    <p id="twin-notice" class="notice" aria-live="polite"></p>
+    <div class="twin-health" aria-label="Conectividad"><span>API <b id="twin-api-health">Sin consultar · DEMO</b></span><span>WSS <b id="twin-ws-health">Desconectado · DEMO</b></span><span>RDS <b id="twin-rds-health">Sin verificar</b></span></div>
+  </main>
+  <dialog id="twin-real-dialog" class="card"><form id="twin-real-form"><h2>Control REAL · unidad <span id="twin-dialog-unit"></span></h2><p>Las órdenes pueden mover la excavadora asignada. El visor estima su pose; no mide su posición.</p><label id="twin-token-label">Código de acceso<input id="twin-token" type="password" minlength="8" maxlength="8" autocomplete="current-password"></label><label class="twin-consent"><input id="twin-consent" type="checkbox" required> Autorizo enviar órdenes a esta unidad y tengo acceso a su parada local.</label><p id="twin-connect-error" role="status"></p><div class="twin-dialog-actions"><button type="button" id="twin-cancel-real">Cancelar</button><button type="submit" class="primary">Conectar</button></div></form></dialog>
+  <dialog id="twin-voice-dialog" class="card"><h2>Confirmar orden por voz</h2><p id="twin-voice-plan"></p><div class="twin-dialog-actions"><button type="button" id="twin-voice-cancel">Cancelar</button><button type="button" id="twin-voice-confirm" class="primary">Ejecutar</button></div></dialog>
+  <noscript>Activa JavaScript para usar el visor 3D.</noscript>
+</body>
+</html>

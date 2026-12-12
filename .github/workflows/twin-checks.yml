@@ -1,0 +1,27 @@
+name: Verificar gemelo digital
+on:
+  push:
+    branches: [main, practica-5-4-gemelo-digital]
+  pull_request:
+    paths:
+      - 'control-iot/**'
+      - 'tests/*twin*'
+      - 'tests/three-loader.mjs'
+      - '.github/workflows/twin-checks.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Probar cinemática, sincronización y controles
+        run: node --test tests/test_twin.mjs tests/test_twin_geometry.mjs tests/test_twin_page.mjs tests/test_assist.mjs tests/test_joystick.mjs tests/test_practice_control.mjs
+      - name: Comprobar compilación estática sin contactar hardware
+        env:
+          IOT_API_URL: https://api.example.invalid
+          IOT_COMERCIAL_HABILITADO: '0'
+        run: node control-iot/build.mjs

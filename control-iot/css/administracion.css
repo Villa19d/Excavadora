@@ -1,0 +1,66 @@
+.admin-page { grid-template-rows: auto 1fr auto; }
+.admin-page .shell { margin-block: 24px; }
+.admin-form, .admin-form label, .admin-tools label { display: grid; gap: .4rem; }
+.admin-form { width: min(100%, 28rem); gap: .9rem; margin: 1rem auto; }
+.access-panel { display: grid; gap: 1rem; width: min(100%, 28rem); margin-inline: auto; }
+.access-panel h1, .access-panel p, .access-panel .admin-form { margin: 0; }
+.access-panel p:empty { display: none; }
+.access-panel > a { justify-self: start; text-decoration: underline; }
+.access-actions a {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid #bfc6b8;
+  border-radius: 8px;
+  background: #eef2e9;
+  font-weight: 650;
+}
+.admin-form label:has([type="checkbox"]) { display: flex; align-items: center; }
+.admin-form textarea { font: inherit; padding: .6rem; min-height: 5rem; }
+.admin-page dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: .5rem; }
+.admin-page dl div { border: 1px solid var(--line); background: var(--paper); padding: .65rem; border-radius: .6rem; }
+.admin-page dd { margin: 0; font-size: 1.5rem; font-weight: 700; }
+.admin-tools, .admin-tools form, .admin-pager { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: 1rem 0; }
+.admin-tools input { width: min(100%,15rem); }
+.admin-pager { align-items: center; justify-content: end; }
+.admin-page dialog { border: 1px solid var(--line); border-radius: 1rem; width: min(28rem,95vw); }
+.admin-page dialog::backdrop { background: #162c2599; }
+.admin-page td { overflow-wrap: anywhere; }
+.admin-page [role="status"]:empty { margin: 0; }
+.unidades-personales { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: 1rem; margin-block: 1rem; }
+.unidades-personales a { display: inline-block; padding: .6rem .75rem; color: var(--ink); text-decoration: underline; }
+.vehicles-page .page-heading { gap: 12px 24px; margin-bottom: 20px; }
+.vehicle-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.vehicle-tools a { padding-block: 8px; color: var(--muted); font-weight: 650; text-decoration: underline; }
+.vehicles-notice { margin: 0 0 16px; color: var(--muted); }
+.vehicles-notice:empty { display: none; }
+.vehicle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+.vehicle-card { display: grid; grid-template-rows: 1fr auto; gap: 18px; box-shadow: 0 5px 20px #162c250d; }
+.vehicle-card > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.vehicle-card h2 { font-size: 1.25rem; color: var(--green); }
+.vehicle-card h2, .vehicle-card p { overflow-wrap: anywhere; }
+.vehicle-card p { margin: 4px 0 0; color: var(--muted); }
+.vehicle-unit { padding: 3px 8px; border-radius: 999px; background: #e0e9db; font-size: .8rem; font-weight: 650; white-space: nowrap; }
+.vehicle-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vehicle-actions > * {
+  display: grid; place-items: center; min-height: 44px; padding: 6px 4px;
+  border: 1px solid #bfc6b8; border-radius: 8px; background: #eef2e9;
+  font-size: .84rem; font-weight: 680; text-align: center; overflow-wrap: anywhere;
+}
+.vehicle-actions .primary { grid-column: 1 / -1; border-color: #daa138; background: var(--amber); font-size: 1rem; }
+.vehicle-actions a:hover { filter: brightness(.94); }
+.pasos { padding-inline-start: 2rem; }
+.pasos li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.pasos li label { margin-block: .35rem; }
+.admin-page td button { margin: .15rem; }
+
+.admin-page .movement-dialog { width: min(48rem,95vw); max-height: 90dvh; overflow-y: auto; }
+.movement-content { display: grid; gap: .75rem; }
+.movement-content h2, .movement-content p { margin: 0; }
+.movement-content .section-title { flex-wrap: wrap; gap: .65rem; }
+.movement-content > button { justify-self: start; }
+.movement-content .admin-form { width: min(100%,28rem); }
+.movement-content caption { text-align: start; padding-block: .5rem; font-weight: 700; }
+.movement-content [hidden] { display: none; }

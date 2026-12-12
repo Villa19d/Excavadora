@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#162c25">
+  <title>Mis vehículos | Excavadora IoT</title>
+  <link rel="icon" href="./assets/favicon/excavadora-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/administracion.css">
+  <script type="module" src="./js/mis-vehiculos.js"></script>
+</head>
+<body class="monitor-page admin-page vehicles-page">
+  <header class="header">
+    <a class="brand" href="./mis-vehiculos.html"><img src="./assets/favicon/excavadora-192.png" alt="">Excavadora IoT</a>
+    <nav class="main-nav" aria-label="Páginas">
+      <a href="./mis-vehiculos.html" aria-current="page">Mis vehículos</a>
+      <a href="./exhibicion.html">Exhibición</a>
+      <a href="./iniciar-sesion.html" data-sign-in hidden>Iniciar sesión</a>
+    </nav>
+    <button id="logout" type="button" class="subtle session-end" hidden>Cerrar sesión</button>
+  </header>
+  <main class="shell">
+    <div class="title page-heading">
+      <h1>Mis vehículos</h1>
+      <div class="vehicle-tools">
+        <button type="button" id="actualizar" hidden>Actualizar</button>
+        <a href="./assets/downloads/Mando-IoT-Usuarios-1.11.apk" download>Descargar app para Android</a>
+      </div>
+    </div>
+    <p id="aviso" class="card vehicles-notice" role="status">Cargando tus vehículos…</p>
+    <div id="unidades" class="vehicle-grid"></div>
+  </main>
+  <footer class="site-footer">Desarrollado por Jose Efren Quintanilla Morales · 2026</footer>
+</body>
+</html>

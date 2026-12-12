@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#162c25">
+  <title>Iniciar sesión | Excavadora IoT</title>
+  <link rel="icon" href="./assets/favicon/excavadora-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/administracion.css">
+  <script type="module" src="./js/iniciar-sesion.js"></script>
+</head>
+<body class="monitor-page admin-page">
+  <header class="header">
+    <a class="brand" href="./iniciar-sesion.html"><img src="./assets/favicon/excavadora-192.png" alt="">Excavadora IoT</a>
+    <nav class="main-nav" aria-label="Páginas">
+      <a href="./exhibicion.html">Exhibición</a>
+      <a href="./iniciar-sesion.html" data-sign-in aria-current="page">Iniciar sesión</a>
+    </nav>
+    <button id="logout" type="button" class="subtle session-end" hidden>Cerrar sesión</button>
+  </header>
+  <main class="shell">
+    <section class="card access-panel" aria-labelledby="access-heading">
+      <h1 id="access-heading">Iniciar sesión</h1>
+      <p id="aviso" role="status"></p>
+      <form id="acceso" class="admin-form" hidden>
+        <label>Correo electrónico<input name="correo" type="email" maxlength="254" autocomplete="username" required></label>
+        <label>Contraseña<input name="clave" type="password" maxlength="256" autocomplete="current-password" required></label>
+        <button type="submit" class="primary">Ingresar</button>
+      </form>
+      <div class="access-actions">
+        <a href="./exhibicion.html">Ir a Exhibición</a>
+      </div>
+      <a href="./assets/downloads/Mando-IoT-Usuarios-1.11.apk" download>Descargar Mando IoT para Android</a>
+    </section>
+  </main>
+  <footer class="site-footer">Desarrollado por Jose Efren Quintanilla Morales · 2026</footer>
+</body>
+</html>

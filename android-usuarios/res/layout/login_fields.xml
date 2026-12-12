@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/login_form"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:importantForAutofill="yes">
+    <EditText
+        android:id="@id/login_email"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/login_email_hint" android:contentDescription="@string/login_email_hint"
+        android:inputType="textEmailAddress" android:autofillHints="username"
+        android:importantForAutofill="yes" android:singleLine="true" android:maxLines="1"
+        android:imeOptions="actionNext" android:nextFocusForward="@id/login_password"
+        android:fontFamily="sans-serif" android:textColor="#1f3128" android:textColorHint="#58675b" />
+    <EditText
+        android:id="@id/login_password"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/login_password_hint" android:contentDescription="@string/login_password_hint"
+        android:inputType="textPassword" android:autofillHints="password"
+        android:importantForAutofill="yes" android:singleLine="true" android:maxLines="1"
+        android:imeOptions="actionDone" android:fontFamily="sans-serif"
+        android:textColor="#1f3128" android:textColorHint="#58675b" />
+    <CheckBox
+        android:id="@+id/login_remember"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:text="@string/login_remember"
+        android:fontFamily="sans-serif" android:textColor="#1f3128"
+        android:importantForAutofill="no" />
+</LinearLayout>

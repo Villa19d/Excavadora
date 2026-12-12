@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.vehiculoiot.usuarios",
+      "sha256_cert_fingerprints": ["28:59:FE:C9:70:82:92:4E:DE:BA:22:A4:84:0E:97:83:FE:45:84:1F:91:CA:F9:C2:EB:2F:38:DD:2F:7B:F3:DF"]
+    }
+  }
+]

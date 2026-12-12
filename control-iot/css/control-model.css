@@ -1,0 +1,76 @@
+.control-page .stick-grid {
+  grid-template-columns: minmax(104px, 1fr) minmax(0, 1.8fr) minmax(104px, 1fr);
+}
+
+.control-model {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 14px;
+  background: linear-gradient(#cbdac1, #617d4a);
+  color: #edf2e6;
+}
+
+.control-model-viewport { position: absolute; inset: 0; }
+.control-model-viewport canvas { display: block; touch-action: none; }
+
+.control-model p,
+.control-model-speed {
+  position: absolute;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #182c29e8;
+  font-size: .72rem;
+  pointer-events: none;
+}
+
+.control-model p { inset: auto 8px 7px; }
+.control-model-speed { inset: 5px auto auto 5px; }
+
+.control-model button {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-height: 32px;
+  padding: 3px 8px;
+  border-color: #607a70;
+  background: #29453a;
+  color: #edf2e6;
+  font-size: .74rem;
+}
+
+@media (min-width: 880px) and (min-height: 601px) {
+  .control-page .console:not(:has(.gesture-card:not([hidden]))) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(200px, 1fr) auto;
+    grid-template-areas: "toolbar toolbar" "sticks sticks" "actions demo";
+  }
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .control-page .stick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(96px, 1.2fr) minmax(85px, 1fr);
+  }
+  .control-model { grid-column: 1 / -1; grid-row: 1; }
+  .control-page .console { grid-template-rows: auto minmax(185px, 1fr) auto auto; }
+  .control-page .console:has(.gesture-card:not([hidden])) {
+    grid-template-rows: auto minmax(100px, .8fr) minmax(185px, 1fr) auto auto;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1366px) {
+  .control-page .console:not(:has(.gesture-card:not([hidden]))) {
+    grid-template-rows: auto minmax(64px, 1fr) auto auto;
+    grid-template-areas: "toolbar toolbar toolbar" "vehicle model bucket" "vehicle actions bucket" "vehicle demo bucket";
+  }
+  .control-page .console:has(.gesture-card:not([hidden])) {
+    grid-template-rows: auto minmax(64px, 1fr) auto auto;
+    grid-template-areas: "toolbar toolbar toolbar" "camera model bucket" "vehicle actions bucket" "vehicle demo bucket";
+  }
+  .control-model { grid-area: model; }
+}

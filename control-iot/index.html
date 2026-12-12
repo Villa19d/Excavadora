@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#162c25">
+  <title>Control | Excavadora IoT</title>
+  <link rel="icon" href="./assets/favicon/excavadora-192.png">
+  <link rel="apple-touch-icon" href="./assets/favicon/excavadora-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./css/bootstrap-grid.min.css">
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/control-model.css">
+  <link rel="stylesheet" href="./css/control-mobile.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script>
+  <script src="./js/drive-controller.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body class="control-page">
+  <header class="header">
+    <a class="brand" href="./" aria-label="Excavadora IoT"><img src="./assets/favicon/excavadora-192.png" alt=""><span>Excavadora IoT</span></a>
+    <nav class="main-nav" aria-label="Páginas">
+      <a href="./" aria-current="page">Control</a><a href="./monitor.html">Monitoreo</a>
+      <a href="./iniciar-sesion.html" data-sign-in hidden>Iniciar sesión</a>
+    </nav>
+    <a id="install" class="subtle apk-download" href="./assets/downloads/Mando-IoT-Usuarios-1.11.apk"
+      download hidden aria-label="Instalar Mando IoT para Android">Instalar</a>
+    <div id="header-control-status"></div>
+    <button id="open-control-modes" type="button" class="subtle" popovertarget="control-modes" hidden>Modo</button>
+    <button id="open-control-options" type="button" class="subtle" popovertarget="control-options" hidden>Opciones</button>
+    <button id="stop" type="button" class="danger stop-control" hidden>Detener</button>
+    <button id="logout" type="button" class="subtle session-end" hidden>Cerrar sesión</button>
+  </header>
+  <main class="shell">
+    <div class="title page-heading">
+      <h1>Control del vehículo</h1>
+      <p class="status" id="status" data-state="pending" aria-live="polite">Cargando…</p>
+    </div>
+    <svg class="excavator-paints" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="paint" x2="0" y2="1">
+          <stop stop-color="#ffd681"/>
+          <stop offset="1" stop-color="#e3a132"/>
+        </linearGradient>
+        <linearGradient id="glass" x2="1" y2="1">
+          <stop stop-color="#71958a"/>
+          <stop offset="1" stop-color="#2c4a42"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="login-welcome">
+      <svg xmlns="http://www.w3.org/2000/svg" class="welcome-excavator" width="440" height="216" viewBox="0 0 440 216" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1">
+            <stop stop-color="#162c25"/>
+            <stop offset="1" stop-color="#355346"/>
+          </linearGradient>
+          <pattern id="survey-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0H0V24" fill="none" stroke="#e6eee2" stroke-opacity=".08"/>
+          </pattern>
+        </defs>
+        <rect width="440" height="216" fill="url(#sky)"/>
+        <rect width="440" height="185" fill="url(#survey-grid)"/>
+        <circle cx="298" cy="80" r="53" fill="#f7cb78" opacity=".09"/>
+        <circle cx="298" cy="80" r="43" fill="#f7cb78" opacity=".22"/>
+        <circle cx="298" cy="80" r="35" fill="#f7cb78"/>
+        <path d="M0 148 54 113 91 126l33-26 69 36 38-21 33 14 56-35 34 17 38-21 48 27v99H0Z" fill="#354e42"/>
+        <path d="m0 157 42-12 38 5 29 12 58-5 57-15 41 5 34 13 61-16 80 4v68H0Z" fill="#294237"/>
+        <path d="M0 179c73 1 113-5 177-2 164 6 211-7 263-2v41H0Z" fill="#1b352c"/>
+        <path d="M19 196h27m13 0h16m286 0h26m12 0h19m-397-9h10m371-3h18" stroke="#91a38b" stroke-opacity=".35" stroke-linecap="round"/>
+        <ellipse cx="220" cy="188" rx="144" ry="9" fill="#142922"/>
+
+        <g id="welcome-machine" stroke="#182d26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <g class="digger-arm">
+            <path d="m149 136-24-45-23-21-13 9 22 24 14 45Z" fill="url(#paint)"/>
+            <path d="m99 72-14 7-25 64 15 8 27-52 9-11Z" fill="url(#paint)"/>
+            <path d="m96 96-17 37m28-42 22 39" fill="none" stroke="#fff0b8" stroke-width="2"/>
+            <path d="m64 141 11 5-5 12-18 7-13-4 10-6 5-11Z" fill="#456154"/>
+            <path d="m42 162-7 3m13 0-6 5" fill="none" stroke="#9da991"/>
+            <circle cx="101" cy="84" r="4" fill="#273e33"/>
+            <circle cx="68" cy="146" r="3.5" fill="#c4c8a7"/>
+          </g>
+
+          <path d="M138 115h44l14-8h69l14 6 3 36-25 13H138l-13-20Z" fill="url(#paint)"/>
+          <path d="m131 143 22-11 58 5 30 13h37l-15 12H138Z" fill="#bd7d20" stroke="none"/>
+          <path d="M154 115V65l9-8h48l16 58Z" fill="#233a30"/>
+          <path d="M162 108V70l4-5h16v43Z" fill="url(#glass)"/>
+          <path d="M189 65h17l12 43h-29Z" fill="url(#glass)"/>
+          <path d="m166 91 12-17m15 24 15-24" fill="none" stroke="#afcbb9" stroke-opacity=".75" stroke-width="1.5"/>
+          <path d="M151 61h64l-4-9h-54Z" fill="url(#paint)"/>
+          <path d="M177 52v-6h8v6" fill="#ffd681" stroke-width="2"/>
+          <path d="M248 108V91l6-3" fill="none" stroke-width="4"/>
+          <path d="M246 132h12m-12 6h12m10-20h7" fill="none" stroke="#73551e" stroke-width="2.5"/>
+          <circle cx="146" cy="135" r="4.5" fill="#516456"/>
+
+          <g class="loader-arm">
+            <path d="m223 118 26 1 82 35-4 14-17-2-71-26-14-4Z" fill="url(#paint)"/>
+            <path d="m232 129 78 28" fill="none" stroke="#fff0b8" stroke-width="2"/>
+            <path d="m252 137 57 24" fill="none" stroke="#9b6927" stroke-width="2"/>
+            <circle cx="229" cy="123" r="5" fill="#52685a"/>
+            <circle cx="309" cy="159" r="3" fill="#52685a"/>
+            <g class="loader-bucket">
+              <path d="m323 151 13 2 7 15 26 8-9 7h-31l-14-8Z" fill="#52685a"/>
+              <path d="m321 176 12 7h27l13-7m-6 3 8 2" fill="none" stroke="#9da991" stroke-width="2.5"/>
+              <circle cx="328" cy="161" r="4" fill="#f2b441"/>
+            </g>
+          </g>
+
+          <circle cx="164" cy="159" r="29" fill="#1a2b24"/>
+          <circle cx="164" cy="159" r="23.5" fill="#2d4238" stroke="#52685a" stroke-width="4.5" stroke-dasharray="7 5"/>
+          <circle cx="164" cy="159" r="14" fill="url(#paint)"/>
+          <circle cx="164" cy="159" r="5" fill="#334f41" stroke-width="2"/>
+          <circle cx="262" cy="170" r="19" fill="#1a2b24"/>
+          <circle cx="262" cy="170" r="15" fill="#2d4238" stroke="#52685a" stroke-width="3.5" stroke-dasharray="5 4"/>
+          <circle cx="262" cy="170" r="9" fill="url(#paint)"/>
+          <circle cx="262" cy="170" r="3.2" fill="#334f41" stroke-width="1.5"/>
+        </g>
+      </svg>
+      <form class="card login" id="login" method="post" autocomplete="on" hidden>
+        <input type="hidden" name="username" autocomplete="username" value="Excavadora IoT">
+        <div class="login-field">
+          <label for="token">Código de acceso</label>
+          <div class="login-code">
+            <input id="token" name="password" type="password" autocomplete="current-password"
+              required minlength="8" maxlength="8" pattern="[A-Za-z0-9]{8}" placeholder="8 caracteres"
+              autocapitalize="none" spellcheck="false" enterkeyhint="go">
+            <button type="button" class="login-reveal" aria-controls="token" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
+        <button type="submit" class="primary login-connect" disabled>Conectar</button>
+        <label class="remember-code"><input id="remember-code" type="checkbox"> Recordar código en este dispositivo</label>
+      </form>
+    </div>
+    <section id="controls" class="console" hidden>
+      <div class="menu-arrival" aria-hidden="true">
+        <svg class="menu-excavator" width="230" height="98" viewBox="24 39 360 154">
+          <ellipse cx="215" cy="188" rx="126" ry="4" fill="#162c25" opacity=".18"/>
+          <use href="#welcome-machine"/>
+        </svg>
+      </div>
+      <section class="toolbar card" aria-labelledby="mode-heading">
+        <div class="toolbar-top">
+          <div class="toolbar-heading">
+            <h2 id="mode-heading">Modo de control</h2>
+            <span id="device-status" class="status" data-state="pending" role="status">Consultando el vehículo</span>
+          </div>
+          <div class="toolbar-tools">
+            <label for="operation-mode">Modo</label>
+            <select id="operation-mode">
+              <option value="physical">Carro físico</option>
+              <option value="rest">Práctica REST · solo registro</option>
+            </select>
+            <button id="open-bindings" type="button" aria-haspopup="dialog">Teclado y mando</button>
+          </div>
+        </div>
+        <div class="mode-buttons">
+          <button id="arm" type="button" aria-pressed="false"><strong>Manual</strong><span>Joysticks</span></button>
+          <button id="start-camera" type="button" aria-pressed="false" hidden disabled><strong>Cámara</strong><span>Gestos con la mano</span></button>
+          <button id="listen-voice" type="button" aria-pressed="false" hidden disabled><strong>Kiwi</strong><span>Control por voz</span></button>
+          <button id="start-gyro" type="button" aria-pressed="false" hidden disabled><strong>Giroscopio</strong><span>Inclina el teléfono</span></button>
+        </div>
+        <div class="mode-feedback">
+          <p id="manual-hint" hidden>Mantén el joystick para mover y suéltalo para detenerte.</p>
+          <p id="kiwi-status" role="status"></p>
+        </div>
+      </section>
+      <div class="stick-grid">
+        <section class="card stick-card">
+          <div class="stick-label"><h2>Vehículo</h2><span>W A S D</span></div>
+          <div class="stick-area">
+            <div class="stick" id="vehicle-stick" role="group" aria-label="Joystick del vehículo">
+              <span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span>
+            </div>
+          </div>
+          <div class="stick-legend"><span>↑ Avanza</span><span>← → Gira</span><span>↓ Retrocede</span></div>
+          <p id="gyro-status" class="gyro-control" role="status" hidden></p>
+        </section>
+        <section class="control-model" aria-label="Gemelo digital de la excavadora">
+          <div id="control-model-viewport" class="control-model-viewport"></div>
+          <output id="control-model-speed" class="control-model-speed" aria-label="Multiplicador de velocidad del modelo">×1</output>
+          <p id="control-model-status" role="status">Cargando la excavadora 3D…</p>
+          <button type="button" id="control-model-reset" aria-label="Restablecer la vista trasera de la excavadora" hidden>Centrar</button>
+        </section>
+        <section class="card stick-card">
+          <div class="stick-label"><h2>Pala</h2><span>↑ ← ↓ →</span></div>
+          <div class="stick-area">
+            <div class="stick" id="bucket-stick" role="group" aria-label="Joystick de la pala">
+              <span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span>
+            </div>
+          </div>
+          <div class="stick-legend"><span>↑ Agarra</span><span>← → Gira</span><span>↓ Suelta</span></div>
+          <button id="gyro-bucket" class="gyro-control" type="button" aria-pressed="false" hidden>Mantén para girar la pala</button>
+        </section>
+      </div>
+      <section class="card gesture-card" id="gesture-card" aria-label="Cámara de gestos" hidden>
+        <details id="gesture-help" class="gesture-help" hidden>
+          <summary>Cómo usar la cámara</summary>
+          <div class="gesture-instructions">
+            <p><strong>Palma abierta</strong> para conducir. <strong>Índice levantado</strong> para usar la pala.</p>
+            <p>Empieza en el centro. Vuelve al centro o cierra la mano para parar.</p>
+          </div>
+        </details>
+        <div class="gesture-frame">
+          <div id="gesture-preview" class="gesture-preview">
+            <video id="gesture-video" playsinline muted aria-label="Vista de la cámara"></video>
+            <canvas id="gesture-landmarks" class="gesture-landmarks" aria-hidden="true"></canvas>
+            <div class="gesture-center" aria-hidden="true"></div>
+            <p id="gesture-movement" class="gesture-movement" role="status">Sin movimiento</p>
+          </div>
+        </div>
+        <p id="gesture-status" class="muted" role="status"></p>
+      </section>
+      <div class="control-commands">
+        <section class="card actions" aria-labelledby="functions-heading">
+          <h2 id="functions-heading">Funciones</h2>
+          <div class="button-grid">
+            <button type="button" data-code="7" aria-label="Luces" title="Luces">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 5a7 7 0 0 1 0 14h-2V5zM3 7h5m-5 5h5m-5 5h5"/>
+              </svg>
+            </button>
+            <button type="button" data-code="6" aria-label="Velocidad" title="Velocidad">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5.6 18.4a9 9 0 1 1 12.8 0H5.6ZM6 12h1m5-6v1m5 5h1m-6 2 3-3"/>
+              </svg>
+            </button>
+            <button type="button" data-code="5" aria-label="Silencio" title="Silencio">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/>
+              </svg>
+            </button>
+            <button type="button" data-code="9" aria-label="Encender" title="Encender">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v8m-4-5a8 8 0 1 0 8 0"/>
+              </svg>
+            </button>
+            <button type="button" data-code="14" aria-label="Apagar" title="Apagar">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v5m4-2a8 8 0 0 1 4 7m-2.3 5.7A8 8 0 0 1 6.3 7.3M3 4l18 17"/>
+              </svg>
+            </button>
+          </div>
+        </section>
+        <section class="card demo" aria-labelledby="demo-heading">
+          <h2 id="demo-heading">Demostraciones</h2>
+          <select id="demo" aria-label="Demo guardada"><option value="">Elige una demo</option></select>
+          <button type="button" class="primary" id="run-demo">Ejecutar</button>
+        </section>
+      </div>
+    </section>
+    <div class="control-feedback">
+      <p id="receipt" role="status" hidden></p>
+      <p id="notice" class="notice" aria-live="polite"></p>
+    </div>
+  </main>
+  <aside class="connection-strip d-flex flex-wrap gap-2" aria-label="Conectividad">
+    <span>WebSocket WSS · <b id="ws-health">Desconectado</b></span>
+    <span title="Disponibilidad HTTPS del contrato OpenAPI">API AWS · <b id="api-health">Comprobando</b></span>
+    <span>Amazon RDS · <b id="rds-health">Sin verificar</b></span>
+  </aside>
+  <footer class="site-footer">
+    <span>Desarrollado por Jose Efren Quintanilla Morales · 2026</span>
+    <a class="linkedin-link" href="https://www.linkedin.com/in/jose-efren-quintanilla-morales"
+      rel="noreferrer" aria-label="Ver el perfil de Jose Efren Quintanilla Morales en LinkedIn">
+      <img src="./assets/linkedin-in.png" width="28" height="24" alt="">
+    </a>
+    <a class="github-link" href="https://github.com/Zreyter"
+      rel="noreferrer" aria-label="Ver el perfil de Jose Efren Quintanilla Morales en GitHub">
+      <img src="./assets/github-mark.png" width="25" height="24" alt="">
+    </a>
+  </footer>
+  <div id="control-options" class="card control-options" popover role="region" aria-label="Opciones de control">
+    <div class="options-controls">
+      <div class="options-buttons"></div>
+    </div>
+    <div class="options-navigation"></div>
+  </div>
+  <div id="control-modes" class="card control-options" popover role="region" aria-label="Modos de control">
+    <div class="mode-menu-items"></div>
+  </div>
+  <dialog class="card" id="key-settings" aria-labelledby="key-title">
+    <div class="dialog-content">
+      <h2 id="key-title">Teclado y mando</h2>
+      <p id="gamepad" class="muted">Pulsa un botón del mando para detectarlo.</p>
+      <div class="binding-grid">
+        <label for="binding-action">Acción</label>
+        <select id="binding-action"></select>
+        <label for="binding-key">Tecla</label>
+        <input id="binding-key" readonly>
+      </div>
+      <p id="binding-notice" class="notice" aria-live="polite"></p>
+      <form method="dialog" class="dialog-actions">
+        <button id="reset-keys" type="button">Restaurar teclas</button>
+        <button class="primary">Cerrar</button>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>

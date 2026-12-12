@@ -1,0 +1,90 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node control-iot/build.mjs",
+  "outputDirectory": "control-iot/dist",
+  "redirects": [
+    {
+      "source": "/assets/downloads/Mando-IoT-2.0.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.1.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.2.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.3.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.4.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.5.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.6.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.7.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.8.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-2.9.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-3.0.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-3.1.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    },
+    {
+      "source": "/assets/downloads/Mando-IoT-3.2.apk",
+      "destination": "/assets/downloads/Mando-IoT-3.3.apk",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/config.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/assets/downloads/:name.apk",
+      "headers": [
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
+        { "key": "Content-Disposition", "value": "attachment" }
+      ]
+    }
+  ]
+}
