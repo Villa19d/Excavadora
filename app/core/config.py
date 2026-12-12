@@ -27,3 +27,5 @@ class Settings(BaseSettings):
     browser_origins: list[str] = Field(default_factory=list)
     openai_api_key: SecretStr = SecretStr("")
     openai_voice_model: str = "gpt-4.1-mini"
+    openrouter_api_key: SecretStr = SecretStr("")
+    openrouter_voice_model: str = "deepseek/deepseek-v3.2"

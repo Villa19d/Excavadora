@@ -13,8 +13,9 @@ from tests.fakes import MemoryRepository
 class VoicePlanTests(unittest.TestCase):
     headers = {"Authorization": "Bearer TestAb12"}
 
-    def client(self, key=""):
+    def client(self, key="", *, router_key=""):
         settings = Settings(_env_file=None, control_token="TestAb12", openai_api_key=key,
+                            openrouter_api_key=router_key,
                             browser_origins=["https://control.example"])
         return TestClient(create_app(settings, MemoryRepository()))
 
@@ -65,6 +66,50 @@ class VoicePlanTests(unittest.TestCase):
             response = client.post("/ia/plan", headers=self.headers, json={"frase": " saluda "})
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json(), plan)
+
+    def test_openrouter_uses_deepseek_and_validates_the_plan(self):
+        step = {"codigo": 11, "duracion_ms": 300, "pausa_ms": 150}
+        codes = iter([11, 99])
+
+        def reply(request):
+            self.assertEqual(str(request.url), "https://openrouter.ai/api/v1/responses")
+            self.assertEqual(request.headers["Authorization"], "Bearer fake-router-key")
+            body = json.loads(request.content)
+            self.assertEqual(body["model"], "deepseek/deepseek-v3.2")
+            self.assertEqual(body["input"], "agarra")
+            self.assertFalse(body["store"])
+            self.assertTrue(body["provider"]["require_parameters"])
+            self.assertTrue(body["text"]["format"]["strict"])
+            plan = {"tipo": "orden_concreta", "pasos": [{**step, "codigo": next(codes)}]}
+            return httpx.Response(200, json={"status": "completed", "output": [
+                {"type": "message", "content": [{"type": "output_text", "text": json.dumps(plan)}]},
+            ]})
+
+        transport = httpx.MockTransport(reply)
+        async_client = httpx.AsyncClient
+        with self.client("unused-openai-key", router_key="fake-router-key") as client, patch(
+            "app.api.assist_routes.httpx.AsyncClient",
+            side_effect=lambda **options: async_client(transport=transport, **options),
+        ):
+            response = client.post("/ia/plan", headers=self.headers, json={"frase": "agarra"})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {"pasos": [step]})
+            invalid = client.post("/ia/plan", headers=self.headers, json={"frase": "agarra"})
+            self.assertEqual(invalid.status_code, 502)
+
+    def test_openrouter_reports_key_and_credit_errors(self):
+        with self.client(router_key="fake-router-key") as client:
+            for status, detail in [(401, "rechazó la clave"), (402, "saldo y los límites de OpenRouter")]:
+                transport = httpx.MockTransport(lambda _: httpx.Response(
+                    status, json={"error": {"code": status, "message": "detalle privado"}},
+                ))
+                with self.subTest(status=status), patch(
+                    "app.api.assist_routes.httpx.AsyncClient", return_value=httpx.AsyncClient(transport=transport),
+                ), self.assertLogs("app.api.assist_routes", "WARNING") as logs:
+                    response = client.post("/ia/plan", headers=self.headers, json={"frase": "agarra"})
+                    self.assertEqual(response.status_code, 503)
+                    self.assertIn(detail, response.json()["detail"])
+                    self.assertNotIn("detalle privado", logs.output[0])
 
     def test_provider_quota_is_reported_separately_from_rate_limits(self):
         cases = [

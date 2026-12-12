@@ -113,9 +113,16 @@ def provider_quota_exhausted(response: httpx.Response) -> bool:
 @router.post("/plan", response_model=VoicePlan)
 async def voice_plan(body: VoiceRequest, request: Request) -> VoicePlan:
     settings = request.app.state.settings
-    key = settings.openai_api_key.get_secret_value()
+    router_key = settings.openrouter_api_key.get_secret_value()
+    use_openrouter = bool(router_key)
+    key = router_key or settings.openai_api_key.get_secret_value()
     if not key:
-        raise ServiceError(503, "El planificador de voz requiere OPENAI_API_KEY en la API.")
+        raise ServiceError(503, "Configura OPENROUTER_API_KEY u OPENAI_API_KEY para activar Kiwi.")
+
+    provider = "OpenRouter" if use_openrouter else "OpenAI"
+    endpoint = ("https://openrouter.ai/api/v1/responses" if use_openrouter
+                else "https://api.openai.com/v1/responses")
+    model = settings.openrouter_voice_model if use_openrouter else settings.openai_voice_model
 
     opening = choice(("la traslación", "un giro", "la pala"))
     rhythm = choice(("breve y ágil", "con pausas desiguales", "con un cambio de ritmo a la mitad"))
@@ -134,7 +141,7 @@ async def voice_plan(body: VoiceRequest, request: Request) -> VoicePlan:
         )
 
     payload = {
-        "model": settings.openai_voice_model,
+        "model": model,
         "instructions": instructions,
         "input": body.frase,
         "store": False,
@@ -144,11 +151,14 @@ async def voice_plan(body: VoiceRequest, request: Request) -> VoicePlan:
             "strict": True, "schema": GeneratedVoicePlan.model_json_schema(),
         }},
     }
+    if use_openrouter:
+        payload["provider"] = {"require_parameters": True}
+
     try:
         async with httpx.AsyncClient(timeout=12) as client:
             for _ in range(2):
                 response = await client.post(
-                    "https://api.openai.com/v1/responses",
+                    endpoint,
                     headers={"Authorization": f"Bearer {key}"},
                     json=payload,
                 )
@@ -164,12 +174,15 @@ async def voice_plan(body: VoiceRequest, request: Request) -> VoicePlan:
                 )
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
-        if provider_quota_exhausted(exc.response):
-            logger.warning("Kiwi: proveedor HTTP %d, cuota insuficiente.", status)
+        if use_openrouter and status == 401:
+            logger.warning("Kiwi: %s rechazó la clave (HTTP %d).", provider, status)
+            raise ServiceError(503, "OpenRouter rechazó la clave de Kiwi. Revisa la configuración de la API.") from exc
+        if (use_openrouter and status == 402) or provider_quota_exhausted(exc.response):
+            logger.warning("Kiwi: %s HTTP %d, cuota insuficiente.", provider, status)
             raise ServiceError(
-                503, "La API de IA alcanzó su cuota. Revisa el saldo y los límites del proyecto de OpenAI."
+                503, f"La API de IA alcanzó su cuota. Revisa el saldo y los límites de {provider}."
             ) from exc
-        logger.warning("Kiwi: proveedor HTTP %d.", status)
+        logger.warning("Kiwi: %s HTTP %d.", provider, status)
         raise ServiceError(502, "El proveedor de IA no pudo generar el plan.") from exc
     except httpx.TimeoutException as exc:
         logger.warning("Kiwi: el proveedor agotó el tiempo de espera.")
