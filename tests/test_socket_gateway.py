@@ -72,6 +72,19 @@ class SocketGatewayTests(unittest.TestCase):
                 self.assertEqual(trace["direccion"], "esp8266 → api")
                 self.assertEqual(trace["trama"], {"tipo": "listo", "codigo": 0, "modo": "wifi"})
 
+    def test_monitor_correla_reportes_inmediatos_de_la_placa_directa(self):
+        with self.client, self.open_browser("iot-monitor") as monitor:
+            monitor.receive_json()
+            monitor.receive_json()
+            with self.client.websocket_connect(self.path, subprotocols=["iot-device-direct"],
+                    headers={"authorization": "Bearer device-test"}) as device:
+                report = {"tipo": "estado", "modo": "wifi", "codigo": 2, "seq": 3,
+                          "cambio": True, "motivo": "orden_wifi", "rssi_dbm": -63}
+                device.send_json({**report, "control": "privado"})
+                trace = monitor.receive_json()
+                self.assertEqual(trace["direccion"], "esp8266 → api")
+                self.assertEqual(trace["trama"], report)
+
     def test_credencial_de_placa_comercial_se_limita_a_su_unidad(self):
         settings = Settings(_env_file=None, comercial_habilitado=True, device_token="primera",
                             device_tokens_por_unidad={2:"segunda"}, control_token="compartida")

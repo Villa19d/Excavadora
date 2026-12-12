@@ -25,6 +25,17 @@ bool serialOverflow=false;
 uint32_t lastSerialByte=0;
 uint32_t sentFrames=0, failedFrames=0, receivedFrames=0;
 
+struct OutputReport {
+  uint32_t sequence;
+  const char* reason;
+  uint8_t code;
+  bool wifi;
+  char control[33];
+};
+constexpr uint8_t REPORT_QUEUE_SIZE = 8;
+OutputReport reports[REPORT_QUEUE_SIZE];
+uint8_t reportHead = 0, reportCount = 0;
+
 struct WifiCredentials {
   char ssid[33];
   char password[65];
@@ -47,25 +58,48 @@ void outputs(uint8_t code) {
 }
 ControlCore core(outputs);
 
-void tickCore(uint32_t now) { core.tick(now); }
+OutputReport captureReport(uint32_t sequence) {
+  OutputReport report{sequence, core.reason, core.code, core.remoteMode, {}};
+  controlID.toCharArray(report.control, sizeof(report.control));
+  return report;
+}
 
-void reportState() {
-  if(!socketUp) return;
+void queueReport(uint32_t sequence) {
+  if (!socketUp) return;
+  // Conserva los cambios breves sin escribir en el socket desde su callback.
+  reports[(reportHead + reportCount) % REPORT_QUEUE_SIZE] = captureReport(sequence);
+  if (reportCount < REPORT_QUEUE_SIZE) reportCount++;
+  else { reportHead = (reportHead + 1) % REPORT_QUEUE_SIZE; failedFrames++; }
+}
+
+void reportState(const OutputReport& report, bool changed) {
+  if (!socketUp) return;
+  lastStatus = millis();
+  // Los reportes son opcionales. Reserva memoria para el búfer de ESPAsyncTCP.
+  if (ESP.getFreeHeap() < 8192) { failedFrames++; return; }
   JsonDocument doc;
   doc["tipo"]="estado";
-  doc["modo"]=core.remoteMode?"wifi":"serial";
-  doc["codigo"]=core.code;
-  doc["motivo"]=core.reason;
-  if(controlID.length()) doc["control"]=controlID;
+  doc["modo"] = report.wifi ? "wifi" : "serial";
+  doc["codigo"] = report.code;
+  doc["motivo"] = report.reason;
+  if (changed) doc["cambio"] = true;
+  if (report.sequence) doc["seq"] = report.sequence;
+  if (WiFi.status() == WL_CONNECTED) doc["rssi_dbm"] = WiFi.RSSI();
+  if (report.control[0]) doc["control"] = report.control;
   String text; serializeJson(doc,text);
   if(socketAPI.sendTXT(text))sentFrames++;else failedFrames++;
-  lastStatus=millis();
+}
+
+void tickCore(uint32_t now) {
+  const uint8_t previousCode = core.code;
+  core.tick(now);
+  if (core.code != previousCode) queueReport(0);
 }
 void setMode(bool wifi) {
   core.mode(wifi);
   controlID="";
   if(wifi && socketUp) core.remoteFault=true; // La próxima sesión envía parar antes de mover.
-  reportState();
+  queueReport(0);
 }
 void receiveOrder(uint8_t* data, size_t length) {
   receivedFrames++;
@@ -89,6 +123,7 @@ void receiveOrder(uint8_t* data, size_t length) {
   if(type=="parar") {
     controlID="";
     core.resetRemote();
+    queueReport(seq);
     return;
   }
   const String id=doc["control"]|"";
@@ -110,12 +145,16 @@ void receiveOrder(uint8_t* data, size_t length) {
   } else {
     applied=core.apply(code,true,now,ttl,duration);
   }
-  if(applied) controlID=id;
+  if (applied) {
+    controlID = id;
+    queueReport(seq);
+  }
 }
 void socketEvent(WStype_t type, uint8_t* payload, size_t length) {
   if (wifiTrial && type != WStype_DISCONNECTED) return;
   if(type==WStype_CONNECTED) {
     socketUp=true; controlID=""; appliedSeq=0; lastStatus=millis();
+    reportHead = reportCount = 0;
     if(core.remoteMode)core.resetRemote();
     Serial.printf("[%lu] WebSocket directo conectado. RSSI=%d heap=%u\n",millis(),WiFi.RSSI(),ESP.getFreeHeap());
   } else if(type==WStype_TEXT) receiveOrder(payload,length);
@@ -236,7 +275,10 @@ void serialCommand() {
   if(line=="ENCENDER" || line=="APAGAR") {
     const uint32_t duration=line=="APAGAR"?2000:200;
     if(core.remoteMode){setMode(false);}
-    if(core.apply(9,false,millis(),800,duration)) Serial.printf("Pulso enviado al mando: %u ms. Sin confirmar encendido.\n",duration);
+    if(core.apply(9,false,millis(),800,duration)) {
+      queueReport(0);
+      Serial.printf("Pulso enviado al mando: %u ms. Sin confirmar encendido.\n",duration);
+    }
     else Serial.println(F("Pulso en curso; envia 0 para liberar."));
     return;
   }
@@ -256,7 +298,10 @@ void serialCommand() {
   const uint8_t code=line.toInt();
   // Una orden local toma el control aunque interrumpa un pulso remoto.
   if(code!=0 && core.remoteMode){setMode(false);}
-  if(core.apply(code,false,millis()))Serial.printf("Comando serial: %u\n",code);
+  if(core.apply(code,false,millis())) {
+    queueReport(0);
+    Serial.printf("Comando serial: %u\n",code);
+  }
   else Serial.println(F("Pulso en curso; envia 0 para liberar."));
 }
 void readSerial() {
@@ -303,6 +348,13 @@ void loop() {
   }
   // Solo despacha reintentos asíncronos; nunca espera una conexión TCP.
   socketAPI.loop();
-  if(socketUp && millis()-lastStatus>=400)reportState();
+  if (socketUp && reportCount) {
+    const OutputReport report = reports[reportHead];
+    reportHead = (reportHead + 1) % REPORT_QUEUE_SIZE;
+    reportCount--;
+    reportState(report, true);
+  } else if (socketUp && millis() - lastStatus >= 400) {
+    reportState(captureReport(0), false);
+  }
   yield();
 }

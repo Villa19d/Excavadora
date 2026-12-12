@@ -23,7 +23,7 @@ DEVICE = "iot-device"
 DIRECT_DEVICE = "iot-device-direct"
 TRACE_FIELDS = ("tipo", "seq", "codigo", "ok", "modo", "motivo", "duracion_ms",
                 "pulso_ms", "demo_ms", "ttl_ms", "demo_temporizada",
-                "pulsos_encendido_explicitos", "encendido_estimado")
+                "pulsos_encendido_explicitos", "encendido_estimado", "cambio", "rssi_dbm")
 
 
 class DeviceTransport:

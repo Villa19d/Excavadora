@@ -625,9 +625,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 
 .connection-strip b[data-state="ready"]::before { content: "✓ "; }
 .connection-strip b[data-state="offline"]::before { content: "× "; }
-@media (min-width: 880px) {
-  #monitor > .monitor-card:first-child { grid-column: 1 / -1; }
-}
 
 /* El espacio de conducción se reparte desde el viewport, sin mínimos que lo desborden. */
 .control-page .shell:has(.console:not([hidden])) {

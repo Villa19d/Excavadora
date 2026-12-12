@@ -13,6 +13,7 @@ function parts(value) {
 
 const periodic = new Set(['latido', 'ping', 'pong', 'estado']);
 const maxFrames = 40;
+const reportStaleMs = 3000;
 
 /** Mantiene 10 movimientos visibles y un búfer independiente de tramas. */
 class Monitor {
@@ -21,6 +22,8 @@ class Monitor {
     this.rows = [];
     this.frames = document.querySelector('#frames');
     this.heartbeat = document.querySelector('#heartbeat');
+    this.reportStatus = document.querySelector('#device-report-status');
+    this.reportDetail = document.querySelector('#device-report-detail');
     this.activity = [];
     this.traffic = [];
     this.heartbeat.addEventListener('change', () => this.renderFrames());
@@ -32,12 +35,17 @@ class Monitor {
       this.timer = null;
       this.session?.abort();
       this.session = null;
+      clearInterval(this.reportTimer);
+      this.renderReport();
       this.status('Sin datos actualizados · conexión interrumpida');
       document.querySelector('#last-detail').textContent = 'Último valor conocido · WebSocket desconectado';
     });
     new AccessForm(this.api, 'iot-monitor', document.querySelector('#monitor'), () => this.start());
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && this.session) this.reconcile(true);
+      if (!document.hidden && this.session) {
+        this.renderReport();
+        this.reconcile(true);
+      }
     });
     window.addEventListener('pagehide', () => this.api.close());
   }
@@ -49,6 +57,10 @@ class Monitor {
     clearTimeout(this.timer);
     this.timer = null;
     this.session = new AbortController();
+    clearInterval(this.reportTimer);
+    this.deviceReport = null;
+    this.renderReport();
+    this.reportTimer = setInterval(() => this.renderReport(), 500);
     this.inflight = null;
     this.needsHistory = this.needsState = false;
     this.latestEvent = null;
@@ -65,6 +77,21 @@ class Monitor {
     document.querySelector('#last-command').textContent = command || 'Sin movimientos';
     document.querySelector('#last-detail').textContent = [vehicle || 'Vehículo ' + vehicleId,
       command && date, command && hour].filter(Boolean).join(' · ');
+  }
+
+  renderReport() {
+    const report = this.deviceReport;
+    const age = report ? performance.now() - report.receivedAt : 0;
+    let status = 'Esperando el primer reporte…';
+    if (!this.session) status = 'Monitoreo desconectado';
+    else if (report) status = age >= reportStaleMs ? 'Sin reportes recientes' : 'Reportes recientes';
+    if (this.reportStatus.textContent !== status) this.reportStatus.textContent = status;
+    this.reportDetail.hidden = !report;
+    if (report) {
+      const mode = report.modo === 'wifi' ? 'Wi-Fi' : 'Serial';
+      const signal = Number.isInteger(report.rssi_dbm) ? ` · Señal ${report.rssi_dbm} dBm` : '';
+      this.reportDetail.textContent = `${mode} · Última salida ${report.codigo} · hace ${(age / 1000).toFixed(1)} s${signal}`;
+    }
   }
 
   // Agrupa ráfagas. Un aviso recibido durante GET exige una nueva lectura al terminar.
@@ -137,9 +164,16 @@ class Monitor {
         this.last(event.comando, event.marca_temporal, event.estado?.vehiculo);
       }
     }
+    const deviceFrame = event.tipo === 'trama_dispositivo' ? event.trama : null;
+    if (event.direccion === 'esp8266 → api' && deviceFrame?.tipo === 'estado' &&
+        ['wifi', 'serial'].includes(deviceFrame.modo) && Number.isInteger(deviceFrame.codigo) &&
+        deviceFrame.codigo >= 0 && deviceFrame.codigo <= 13) {
+      this.deviceReport = { ...deviceFrame, receivedAt: performance.now() };
+      this.renderReport();
+    }
     this.traffic.unshift(event);
     this.traffic.splice(maxFrames);
-    const isPeriodic = event.tipo === 'trama_dispositivo' && periodic.has(event.trama?.tipo);
+    const isPeriodic = periodic.has(deviceFrame?.tipo) && deviceFrame.cambio !== true;
     if (!isPeriodic) {
       this.activity.unshift(event);
       this.activity.splice(maxFrames);
@@ -180,7 +214,9 @@ class Monitor {
     const payload = document.createElement('pre');
     const frame = event.trama || event;
     const description = [parts(event.marca_temporal)[1], event.direccion || 'API',
-      frame.tipo, frame.codigo == null ? '' : 'código ' + frame.codigo].filter(Boolean);
+      frame.tipo === 'estado' && frame.cambio === true ? 'Salida reportada' : frame.tipo,
+      frame.codigo == null ? '' : 'código ' + frame.codigo,
+      Number.isInteger(frame.seq) ? 'secuencia ' + frame.seq : ''].filter(Boolean);
     summary.textContent = description.join(' · ');
     payload.textContent = JSON.stringify(event, null, 2);
     details.append(summary, payload);
