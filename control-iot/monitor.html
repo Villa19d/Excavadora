@@ -54,8 +54,9 @@
         <h2>Últimas 10 órdenes individuales</h2>
         <p class="muted">Las órdenes quedan guardadas. En Reportes del vehículo puedes consultar la última salida que aplicó la placa.</p>
         <p id="history-status" role="status">Cargando historial…</p>
-        <div class="table-scroll"><table>
-          <thead><tr><th scope="col">#</th><th scope="col">Orden</th><th scope="col">Fecha</th><th scope="col" title="Hora local de tu navegador cuando el servidor indica la zona">Hora</th></tr></thead>
+        <p id="history-clock-note" class="muted" hidden></p>
+        <div class="table-scroll"><table aria-describedby="history-clock-note">
+          <thead><tr><th scope="col">#</th><th scope="col">Orden</th><th scope="col">Fecha</th><th scope="col">Hora</th></tr></thead>
           <tbody id="movements"></tbody>
         </table></div>
       </section>
@@ -73,7 +74,7 @@
   <aside class="connection-strip" aria-label="Conectividad">
     <span>Página en vivo <b id="ws-health">Sin sesión</b></span>
     <span>Servidor <b id="api-health">Comprobando…</b></span>
-    <span>Base de datos <b id="rds-health">Sin comprobación</b></span>
+    <span>Base de datos <b id="rds-health">Se comprueba al conectar</b></span>
   </aside>
   <footer class="site-footer">
     <span>Proyecto de Rodrigo Del Villar · 2026</span>

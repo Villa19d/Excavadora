@@ -36,11 +36,12 @@ export class ControlTilt {
 
   get active() { return this.session !== null; }
 
+  get supported() { return Boolean(window.isSecureContext && window.DeviceOrientationEvent); }
+
   render() {
     const session = this.session;
-    const tilt = window.isSecureContext && window.DeviceOrientationEvent;
-    const available = tilt && this.drive.canUseAssist('gyro') && !this.drive.assist.cameraActive && !this.drive.assist.listener;
-    this.toggleButton.hidden = !this.drive.hasControlConnection() || !tilt;
+    const available = this.supported && this.drive.canUseAssist('gyro') && !this.drive.assist.cameraActive && !this.drive.assist.listener;
+    this.toggleButton.hidden = !this.drive.hasControlConnection();
     this.toggleButton.disabled = !session && !available;
     this.toggleButton.setAttribute('aria-pressed', String(Boolean(session)));
     this.holdButton.hidden = !session?.listening;

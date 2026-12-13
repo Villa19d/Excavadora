@@ -50,9 +50,16 @@
         <section class="card twin-camera" id="twin-camera" hidden><video id="twin-video" playsinline muted></video><canvas id="twin-landmarks" aria-hidden="true"></canvas><p id="twin-input-status" role="status"></p></section>
       </aside>
     </div>
-    <details class="twin-reference"><summary>Sobre el modelo 3D</summary><p>El modelo se construyó a partir de seis fotografías de la excavadora 970. Mide aproximadamente 20 cm. Sus proporciones son estimadas y los límites y velocidades están pendientes de calibración física.</p></details>
+    <details class="twin-reference">
+      <summary>Sobre el modelo 3D</summary>
+      <p>El modelo se construyó a partir de seis fotografías de la excavadora 970. Mide aproximadamente 20 cm. Sus proporciones son estimadas y los límites y velocidades están pendientes de calibración física.</p>
+      <div id="twin-benchmark">
+        <button id="twin-measure" type="button" disabled>Medir fluidez de esta vista</button>
+        <output id="twin-measure-result" role="status"></output>
+      </div>
+    </details>
     <p id="twin-notice" class="notice" aria-live="polite"></p>
-    <div class="twin-health connection-strip" aria-label="Conectividad" hidden><span>Página en vivo <b id="twin-ws-health">Sin sesión</b></span><span>Servidor <b id="twin-api-health">En espera</b></span><span>Base de datos <b id="twin-rds-health">En espera</b></span></div>
+    <div class="twin-health connection-strip" aria-label="Conectividad" hidden><span>Página en vivo <b id="twin-ws-health">Sin sesión</b></span><span>Servidor <b id="twin-api-health">En espera</b></span><span>Base de datos <b id="twin-rds-health">Se comprueba al conectar</b></span></div>
   </main>
   <dialog id="twin-real-dialog" class="card"><form id="twin-real-form"><h2>Control REAL · unidad <span id="twin-dialog-unit"></span></h2><p>Las órdenes pueden mover la excavadora asignada. El visor estima su pose; no mide su posición.</p><label id="twin-token-label">Código de acceso<input id="twin-token" type="password" minlength="8" maxlength="8" autocomplete="current-password"></label><label class="twin-consent"><input id="twin-consent" type="checkbox" required> Autorizo enviar órdenes a esta unidad y tengo acceso a su parada local.</label><p id="twin-connect-error" role="status"></p><div class="twin-dialog-actions"><button type="button" id="twin-cancel-real">Cancelar</button><button type="submit" class="primary">Conectar</button></div></form></dialog>
   <dialog id="twin-voice-dialog" class="card"><h2>Confirmar orden por voz</h2><p id="twin-voice-plan"></p><div class="twin-dialog-actions"><button type="button" id="twin-voice-cancel">Cancelar</button><button type="button" id="twin-voice-confirm" class="primary">Ejecutar</button></div></dialog>

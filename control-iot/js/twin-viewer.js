@@ -40,11 +40,11 @@ export class TwinViewer {
       this.studio.add(floor, new THREE.GridHelper(1, 50, 0x527066, 0x334e43));
       scene.add(this.studio);
     }
-    this.model = createExcavator(); scene.add(this.model.root);
+    this.model = createExcavator({ batchStatic: true }); scene.add(this.model.root);
     this.view('perspective');
     let lowDetail = false, width = 0, height = 0;
     const setResolution = () => {
-      const pixelBudget = lowDetail ? 250000 : 720000;
+      const pixelBudget = lowDetail ? 180000 : 720000;
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(pixelBudget / (width * height))));
       renderer.setSize(width, height);
     };
@@ -66,7 +66,11 @@ export class TwinViewer {
     const loop = now => {
       this.frame = requestAnimationFrame(loop);
       const delta = last == null ? 0 : (now - last) / 1000; last = now;
-      if (document.hidden || this.lost || !this.visible) { lastRender = undefined; return; }
+      if (document.hidden || this.lost || !this.visible) {
+        this.endMeasurement();
+        lastRender = undefined;
+        return;
+      }
       motion.step(delta);
       const pose = motion.pose;
       const { x, z, heading } = pose;
@@ -82,7 +86,7 @@ export class TwinViewer {
         this.updateRearCamera(Math.min(delta, .05));
       }
       controls.update();
-      if (!modelChanged && !this.dirty && motion.code === lastCode) {
+      if (!modelChanged && !this.dirty && motion.code === lastCode && !this.measurement) {
         lastRender = undefined; slowFrames = 0;
         return;
       }
@@ -90,6 +94,7 @@ export class TwinViewer {
         slowFrames = now - lastRender > 55 ? slowFrames + 1 : 0;
         if (slowFrames >= 5) {
           lowDetail = true;
+          landscape.useLowDetail();
           renderer.shadowMap.enabled = false;
           setResolution();
         }
@@ -97,6 +102,7 @@ export class TwinViewer {
       lastRender = now; lastCode = motion.code; this.dirty = false;
       if (modelChanged) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, this.camera);
+      if (this.measurement) this.measurement.frames++;
       this.onRendered?.(now);
     };
     this.frame = requestAnimationFrame(loop);
@@ -108,6 +114,24 @@ export class TwinViewer {
     });
   }
   invalidate() { this.dirty = true; }
+  measureFrameRate() {
+    if (this.measurement || !this.visible || this.lost || document.hidden) return Promise.resolve(null);
+    return new Promise(resolve => {
+      const start = performance.now();
+      const timer = setTimeout(() => {
+        const elapsed = (performance.now() - start) / 1000;
+        this.endMeasurement(document.hidden || this.lost ? null : this.measurement.frames / elapsed);
+      }, 4000);
+      this.measurement = { timer, resolve, frames: 0 };
+    });
+  }
+  endMeasurement(result = null) {
+    if (!this.measurement) return;
+    const { timer, resolve } = this.measurement;
+    this.measurement = null;
+    clearTimeout(timer);
+    resolve(result);
+  }
   updateRearCamera(delta, reset = false) {
     const { x, z, heading } = this.motion.pose;
     const target = this.controls.target;
@@ -143,6 +167,7 @@ export class TwinViewer {
     this.controls.update();
   }
   dispose() {
+    this.endMeasurement();
     cancelAnimationFrame(this.frame); this.resize.disconnect(); this.controls.dispose();
     const geometries = new Set(), materials = new Set();
     this.scene.traverse(o => {

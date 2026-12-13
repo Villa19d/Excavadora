@@ -7,6 +7,11 @@ const grassTufts = 84;
 const shrubGroups = 5;
 const treeRows = [.06, .94];
 const tau = 2 * Math.PI;
+const tileOffsets = [];
+for (let dx = -radius; dx <= radius; dx++) {
+  for (let dz = -radius; dz <= radius; dz++) tileOffsets.push([dx, dz]);
+}
+tileOffsets.sort(([ax, az], [bx, bz]) => Math.max(Math.abs(ax), Math.abs(az)) - Math.max(Math.abs(bx), Math.abs(bz)));
 export const skyColor = '#cbdac1';
 
 function pathCenter(x) {
@@ -90,7 +95,7 @@ export function createLandscape(scene) {
     if (color) mesh.setColorAt(index, color);
   };
 
-  let lastX, lastZ;
+  let lastX, lastZ, nearGrass = 0, nearShrubs = 0, lowDetail = false;
   function update({ x, z }) {
     const tileX = Math.round(x / tileSize), tileZ = Math.round(z / tileSize);
     if (lastX === tileX && lastZ === tileZ) return;
@@ -99,43 +104,55 @@ export function createLandscape(scene) {
     ground.position.set(tileX * tileSize, -.001, tileZ * tileSize);
     let blade = 0, shrub = 0, trunk = 0, crown = 0;
     // Las plantas se mantienen en sus coordenadas al desplazarse el terreno visible.
-    for (let i = tileX - radius; i <= tileX + radius; i++) {
-      for (let j = tileZ - radius; j <= tileZ + radius; j++) {
-        const random = randomForTile(i, j);
-        const color = () => green[Math.floor(random() * green.length)];
-        for (let k = 0; k < grassTufts; k++) {
-          const u = random(), v = random();
-          const edge = Math.abs(v - pathCenter(u));
-          if (edge < .13 || (edge < .16 && random() < .7)) continue;
-          const height = .004 + random() * .014;
-          place(grass, blade++, (i + u - .5) * tileSize, 0, (j + .5 - v) * tileSize,
-            height, height, height, tau * random(), color());
+    for (const [dx, dz] of tileOffsets) {
+      const i = tileX + dx, j = tileZ + dz;
+      const random = randomForTile(i, j);
+      const color = () => green[Math.floor(random() * green.length)];
+      for (let k = 0; k < grassTufts; k++) {
+        const u = random(), v = random();
+        const edge = Math.abs(v - pathCenter(u));
+        if (edge < .13 || (edge < .16 && random() < .7)) continue;
+        const height = .004 + random() * .014;
+        place(grass, blade++, (i + u - .5) * tileSize, 0, (j + .5 - v) * tileSize,
+          height, height, height, tau * random(), color());
+      }
+      for (let k = 0; k < shrubGroups; k++) {
+        const u = random(), v = random() < .5 ? .12 + .14 * random() : .75 + .15 * random();
+        const width = .02 + .02 * random();
+        for (let l = -1; l <= 1; l++) {
+          place(shrubs, shrub++, (i + u - .5) * tileSize + l * width * .74, width * .32,
+            (j + .5 - v) * tileSize, width, width * (.45 + random() * .3), width * .78, random() * tau, color());
         }
-        for (let k = 0; k < shrubGroups; k++) {
-          const u = random(), v = random() < .5 ? .12 + .14 * random() : .75 + .15 * random();
-          const width = .02 + .02 * random();
-          for (let l = -1; l <= 1; l++) {
-            place(shrubs, shrub++, (i + u - .5) * tileSize + l * width * .74, width * .32,
-              (j + .5 - v) * tileSize, width, width * (.45 + random() * .3), width * .78, random() * tau, color());
-          }
-        }
-        for (const v of treeRows) {
-          const px = (i + random() - .5) * tileSize, pz = (j + .5 - v) * tileSize;
-          const height = .18 + random() * .16;
-          place(trunks, trunk++, px, height * .32, pz, .009, height * .64, .009, random() * tau);
-          const width = height * .31;
-          for (let l = -1; l <= 1; l++) {
-            place(leaves, crown++, px + l * width * .64, height * (.83 - .09 * Math.abs(l)), pz,
-              width, height * (.35 - .08 * Math.abs(l)), width * .85, random() * tau, color());
-          }
+      }
+      if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
+        nearGrass = blade;
+        nearShrubs = shrub;
+      }
+      for (const v of treeRows) {
+        const px = (i + random() - .5) * tileSize, pz = (j + .5 - v) * tileSize;
+        const height = .18 + random() * .16;
+        place(trunks, trunk++, px, height * .32, pz, .009, height * .64, .009, random() * tau);
+        const width = height * .31;
+        for (let l = -1; l <= 1; l++) {
+          place(leaves, crown++, px + l * width * .64, height * (.83 - .09 * Math.abs(l)), pz,
+            width, height * (.35 - .08 * Math.abs(l)), width * .85, random() * tau, color());
         }
       }
     }
-    for (const [mesh, count] of [[grass, blade], [shrubs, shrub], [trunks, trunk], [leaves, crown]]) {
+    for (const [mesh, count] of [[grass, lowDetail ? nearGrass : blade],
+      [shrubs, lowDetail ? nearShrubs : shrub], [trunks, trunk], [leaves, crown]]) {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
-  return { update };
+  function useLowDetail() {
+    if (lowDetail) return;
+    lowDetail = true;
+    grass.count = nearGrass;
+    shrubs.count = nearShrubs;
+    leaves.geometry.dispose();
+    leaves.geometry = new THREE.IcosahedronGeometry(1, 0);
+  }
+  return { update, useLowDetail };
 }

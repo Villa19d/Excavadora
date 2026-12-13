@@ -52,6 +52,31 @@ test('la adaptación conserva cabina protegida, seis dientes y marcas de la unid
   }
 });
 
+test('el modelo que dibuja el visor conserva sus límites al agrupar piezas', () => {
+  const original = createExcavator();
+  const grouped = createExcavator({ batchStatic: true });
+  const stats = model => {
+    let draws = 0, triangles = 0;
+    model.root.traverseVisible(mesh => {
+      if (!mesh.isMesh) return;
+      draws++;
+      const vertices = mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count;
+      triangles += vertices / 3 * (mesh.isInstancedMesh ? mesh.count : 1);
+    });
+    return { draws, triangles };
+  };
+  const motion = new TwinMotion();
+  motion.setJoint('boom', 1.1);
+  motion.setJoint('bucket', .7);
+  for (const model of [original, grouped]) model.update(motion.pose);
+  const before = stats(original), after = stats(grouped);
+  assert.ok(after.draws < before.draws);
+  assert.equal(after.triangles, before.triangles);
+  const a = new Box3().setFromObject(original.root, true);
+  const b = new Box3().setFromObject(grouped.root, true);
+  assert.ok(a.min.distanceTo(b.min) < 1e-7 && a.max.distanceTo(b.max) < 1e-7);
+});
+
 test('las dos bielas conservan longitud y unión al cucharón en todo su recorrido visual', () => {
   const model=createExcavator(),motion=new TwinMotion();
   const {rockerLength,linkLength}=model.root.userData.linkage;

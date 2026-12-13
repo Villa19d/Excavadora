@@ -4,6 +4,7 @@ import { PracticeControl } from './practice-control.js';
 import { AssistPanel } from './assist-panel.js';
 import { ControlTilt } from './control-tilt.js';
 import { TwinMotion } from './twin-motion.js';
+import { showDatabaseStatus } from './database-status.js';
 
 const $ = id => document.getElementById(id);
 const { actions, resolveCommands, createController, gamepadInputs } = globalThis.VehicleDrive;
@@ -154,10 +155,16 @@ class DrivePage {
   }
 
   async load() {
+    const socket = this.api.socket;
+    showDatabaseStatus('rds-health', 'Consultando catálogo…', 'pending');
     const base = '/admin/vehiculos/' + vehicleId;
     const [commands, demos, vehicle] = await Promise.all([
       this.api.get(base + '/comandos'), this.api.get(base + '/demos'), this.api.get(base).catch(() => null),
-    ]);
+    ]).catch(error => {
+      if (this.api.socket === socket) showDatabaseStatus('rds-health', 'Sin acceso al catálogo');
+      throw error;
+    });
+    if (this.api.socket === socket) showDatabaseStatus('rds-health', 'Catálogo disponible', 'ready');
     document.querySelector('.page-heading h1').textContent = 'Control · ' + (vehicle?.nombre || 'Vehículo ' + vehicleId);
     this.commands = resolveCommands(commands).map;
     this.practice.commands = new Map(this.commands);
@@ -295,7 +302,8 @@ class DrivePage {
     this.gyro.render();
     for (const [id, description] of [['start-camera', 'Gestos con la mano'], ['listen-voice', 'Di una orden en voz alta'], ['start-gyro', 'Inclina el teléfono']]) {
       const button = $(id);
-      const text = button.disabled ? (this.practice.enabled ? 'Disponible en Vehículo real'
+      const text = id === 'start-gyro' && !this.gyro.supported ? 'Sensor de inclinación no disponible'
+        : button.disabled ? (this.practice.enabled ? 'Disponible en Vehículo real'
         : switching ? 'Espera a que termine la operación' : 'Pausa el método activo para cambiar') : description;
       const label = button.querySelector('span');
       if (label.textContent !== text) label.textContent = text;

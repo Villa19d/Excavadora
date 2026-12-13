@@ -4,6 +4,7 @@ import { TwinMotion } from './twin-motion.js';
 import { TwinSync } from './twin-sync.js';
 import { Joystick, direction, vehicleDirections, bucketDirections } from './joystick.js';
 import { KiwiListener } from './voice.js';
+import { keepLastDatabaseReading, showDatabaseStatus } from './database-status.js';
 
 const $ = id => document.getElementById(id);
 const unitParam = new URLSearchParams(location.search).get('unidad');
@@ -32,6 +33,17 @@ export class TwinPage {
       this.viewer?.view('perspective');
     };
     $('twin-view').onchange = () => this.viewer?.view($('twin-view').value);
+    $('twin-measure').onclick = async () => {
+      const button = $('twin-measure');
+      if (button.disabled || this.mode !== 'demo') return;
+      button.disabled = true;
+      const output = $('twin-measure-result');
+      output.textContent = 'Midiendo durante 4 segundos…';
+      const fps = await this.viewer.measureFrameRate();
+      output.textContent = fps == null ? 'Medición interrumpida. Deja el visor a la vista y vuelve a intentar.'
+        : `${fps.toLocaleString('es-MX', { maximumFractionDigits: 1 })} fotogramas por segundo en esta vista.`;
+      this.render();
+    };
     $('twin-fullscreen').onclick = async () => {
       try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.querySelector('.twin-stage').requestFullscreen(); }
       catch { this.notice('Este navegador no permite pantalla completa.'); }
@@ -101,6 +113,8 @@ export class TwinPage {
     $('twin-mode-label').dataset.real = String(real);
     $('twin-pose').textContent = real ? 'Movimiento estimado' : 'Movimiento simulado';
     $('twin-pose-detail').hidden = !real;
+    $('twin-benchmark').hidden = real;
+    $('twin-measure').disabled = !this.viewer || this.viewer.lost || Boolean(this.viewer.measurement || this.armed);
     document.querySelector('.twin-health').hidden = !real;
     $('twin-unit').textContent = real ? 'Unidad ' + (validUnit ? unit : 'inválida') : 'Unidad de referencia · 20 cm';
     $('twin-arm').disabled = !this.viewer || this.viewer.lost || this.activating || this.stopping || (real && !this.connected);
@@ -116,11 +130,12 @@ export class TwinPage {
     for (const stick of this.sticks) stick.element.setAttribute('aria-disabled', String(!this.armed || this.source !== 'manual'));
   }
   async changeMode() {
+    this.viewer?.endMeasurement();
     await this.stop(); this.closeConnections();
     this.mode = $('twin-mode').value; this.motion.known = false;
     $('twin-api-health').textContent = 'En espera';
     $('twin-ws-health').textContent = 'Sin sesión';
-    $('twin-rds-health').textContent = 'Sin comprobación';
+    showDatabaseStatus('twin-rds-health', 'Se comprueba al conectar');
     this.status(this.mode === 'demo' ? 'Simulación local lista' : 'Conecta la unidad y rearma el control'); this.render();
   }
   async activate() {
@@ -256,6 +271,7 @@ export class TwinPage {
     if (!$('twin-consent').checked || this.mode !== 'real' || this.connecting) return;
     await this.stop(); this.closeConnections();
     const epoch = ++this.epoch; this.connecting = true;
+    showDatabaseStatus('twin-rds-health', 'Consultando catálogo…', 'pending');
     const button = $('twin-real-form').querySelector('[type=submit]'); button.disabled = true;
     const token = this.buyerToken || $('twin-token').value;
     try {
@@ -265,6 +281,7 @@ export class TwinPage {
       const api = this.api = new VehicleApi(), observer = this.observer = new VehicleApi();
       api.token = observer.token = token;
       const rows = await api.get('/admin/vehiculos/' + unit + '/comandos');
+      if (this.api === api) showDatabaseStatus('twin-rds-health', 'Catálogo disponible', 'ready');
       this.catalog = new Set(rows.filter(r => r.activo === 1 && rows.filter(other => other.activo === 1 && String(other.codigo).trim() === String(r.codigo).trim()).length === 1).map(r => Number(r.codigo)));
       observer.addEventListener('vehicle', e => {
         if (this.observer !== observer) return;
@@ -288,7 +305,11 @@ export class TwinPage {
       this.notice(state.conectado ? 'Vehículo conectado. Activa el control para enviar órdenes.' : 'Vehículo sin conexión. Espera a que se conecte para controlar la excavadora.');
       $('twin-real-dialog').close(); $('twin-token').value = ''; this.render();
       // El estado actual sirve como información, nunca reproduce su último movimiento.
-      void api.get('/salud').then(health => { if (this.api === api) $('twin-rds-health').textContent = health.rds === 'disponible' ? 'Disponible' : 'Sin comprobación'; }).catch(() => {});
+      void api.get('/salud').then(health => {
+        if (this.api !== api) return;
+        if (health.rds === 'disponible') showDatabaseStatus('twin-rds-health', 'Disponible', 'ready');
+        else if (health.rds === 'no_disponible') showDatabaseStatus('twin-rds-health', 'No disponible', 'offline');
+      }).catch(() => {});
     } catch (e) {
       if (epoch === this.epoch) { this.closeConnections(); $('twin-connect-error').textContent = e.message; this.notice(e.message); }
     } finally { this.connecting = false; button.disabled = false; this.render(); }
@@ -296,6 +317,7 @@ export class TwinPage {
   closeConnections() {
     const api = this.api, observer = this.observer; this.api = this.observer = null;
     this.connected = false; this.sync.disconnect(); api?.close(); observer?.close();
+    if (api) keepLastDatabaseReading('twin-rds-health');
   }
   voice(text) {
     if (!this.armed || this.source !== 'voice' || $('twin-voice-dialog').open || this.active) return;

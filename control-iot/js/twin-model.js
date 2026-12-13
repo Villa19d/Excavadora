@@ -1,9 +1,47 @@
 import * as THREE from 'three';
 import { joints, modelSpec } from './twin-config.js';
 
+function batchStaticMeshes(root, movingMeshes) {
+  const byParent = new Map();
+  root.traverse(mesh => {
+    if (!mesh.isMesh || mesh.isInstancedMesh || movingMeshes.has(mesh) || mesh.children.length) return;
+    if (!byParent.has(mesh.parent)) byParent.set(mesh.parent, new Map());
+    const byMaterial = byParent.get(mesh.parent);
+    if (!byMaterial.has(mesh.material)) byMaterial.set(mesh.material, []);
+    byMaterial.get(mesh.material).push(mesh);
+  });
+  // Cada lote sigue el pivote de su padre. Los pistones, ruedas y orugas conservan su animación individual.
+  for (const [parent, byMaterial] of byParent) {
+    for (const [material, pieces] of byMaterial) {
+      if (pieces.length < 2) continue;
+      const geometries = pieces.map(piece => {
+        piece.updateMatrix();
+        const geometry = piece.geometry.index ? piece.geometry.toNonIndexed() : piece.geometry.clone();
+        return geometry.applyMatrix4(piece.matrix);
+      });
+      const length = geometries.reduce((size, geometry) => size + geometry.attributes.position.array.length, 0);
+      const positions = new Float32Array(length), normals = new Float32Array(length);
+      let offset = 0;
+      for (const geometry of geometries) {
+        positions.set(geometry.attributes.position.array, offset);
+        normals.set(geometry.attributes.normal.array, offset);
+        offset += geometry.attributes.position.array.length;
+        geometry.dispose();
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      const batch = new THREE.Mesh(geometry, material);
+      batch.castShadow = batch.receiveShadow = true;
+      parent.add(batch);
+      for (const piece of pieces) piece.visible = false;
+    }
+  }
+}
+
 /** Modelo procedural de la unidad 970, adaptado a seis fotos del propietario.
  * Las proporciones se estiman a partir de las vistas; no son mediciones físicas. */
-export function createExcavator() {
+export function createExcavator({ batchStatic = false } = {}) {
   const root = new THREE.Group(); root.name = 'excavator';
   root.userData = { lengthMeters: modelSpec.length, fidelity: modelSpec.fidelity, units: 'meters', reference: 'owner-970-six-photos',
     observedFeatures: ['orange_body', 'white_cabin', 'gray_cabin_cage', 'silver_bucket', 'six_teeth', '970_markings', 'gray_track_guards',
@@ -342,5 +380,8 @@ export function createExcavator() {
   const bounds=new THREE.Box3().setFromObject(root),scale=modelSpec.length/(bounds.max.x-bounds.min.x);
   root.scale.setScalar(scale); root.updateMatrixWorld(true); update(initial);
   root.userData.assumedDimensions=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).toArray();
+  if (batchStatic) batchStaticMeshes(root, new Set([
+    ...rollers.map(({ wheel }) => wheel), ...pistons.flatMap(({ barrel, rod }) => [barrel, rod]),
+  ]));
   return {root,nodes,update,light,scale};
 }

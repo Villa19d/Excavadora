@@ -7,7 +7,7 @@ register('./twin-config-loader.mjs', import.meta.url);
 globalThis.location = { search: '' };
 const elements = new Map();
 globalThis.document = { hidden:false, getElementById:id=>{
-  if (!elements.has(id)) elements.set(id,{hidden:false,open:false,textContent:'',value:'demo',close(){this.open=false;}});
+  if (!elements.has(id)) elements.set(id,{dataset:{},hidden:false,open:false,textContent:'',value:'demo',close(){this.open=false;}});
   return elements.get(id);
 }, querySelectorAll:()=>[], querySelector:()=>null, addEventListener(){} };
 const { TwinPage } = await import('../control-iot/js/twin-page.js');

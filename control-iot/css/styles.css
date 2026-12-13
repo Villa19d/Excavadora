@@ -908,6 +908,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 }
 
 .monitor-page .monitor-card:nth-child(-n+2) { border-top: 3px solid #ad6f19; }
+.history-clock-source { display: block; color: var(--muted); font-size: .82rem; white-space: normal; }
 .monitor-page .monitor-card :is(#last-command, #device-report-status) {
   display: block;
   margin-top: 8px;

@@ -1,5 +1,6 @@
 import { AccessForm, VehicleApi, vehicleId } from './api.js';
 import { codeNames } from './twin-config.js';
+import { showDatabaseStatus } from './database-status.js';
 
 const dateFormat = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short' });
 const timeFormat = new Intl.DateTimeFormat('es-MX', { timeStyle: 'medium', hourCycle: 'h23' });
@@ -8,7 +9,7 @@ function parts(value) {
   if (typeof value !== 'string') return ['—', '—'];
   // El servidor puede entregar una fecha guardada sin información de zona horaria.
   const unzoned = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.\d+)?$/.exec(value);
-  if (unzoned) return [`${unzoned[3]}/${unzoned[2]}/${unzoned[1]}`, `${unzoned[4]} · zona sin indicar`];
+  if (unzoned) return [`${unzoned[3]}/${unzoned[2]}/${unzoned[1]}`, unzoned[4], 'Hora del registro'];
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return ['—', '—'];
   return [dateFormat.format(date), timeFormat.format(date)];
@@ -91,10 +92,10 @@ class Monitor {
   }
 
   last(command, stamp, vehicle, detail = 'Guardada · sin confirmación del vehículo') {
-    const [date, hour] = parts(stamp);
+    const [date, hour, source] = parts(stamp);
     document.querySelector('#last-command').textContent = command || 'Sin movimientos';
     document.querySelector('#last-detail').textContent = [vehicle || 'Vehículo ' + vehicleId,
-      command && date, command && hour, command && detail].filter(Boolean).join(' · ');
+      command && date, command && hour, command && source, command && detail].filter(Boolean).join(' · ');
   }
 
   renderReport() {
@@ -144,6 +145,9 @@ class Monitor {
       }
     };
     const readHistory = async () => {
+      if (document.getElementById('rds-health').dataset.state !== 'ready') {
+        showDatabaseStatus('rds-health', 'Consultando historial…', 'pending');
+      }
       try {
         const rows = await this.api.get('/vehiculos/' + id + '/historial?limite=10', session.signal);
         if (this.session !== session) return;
@@ -155,9 +159,13 @@ class Monitor {
           return true;
         }).slice(0, 10);
         this.render();
+        showDatabaseStatus('rds-health', 'Historial disponible', 'ready');
         this.status(this.rows.length ? 'Historial actualizado' : 'Sin órdenes guardadas');
       } catch {
-        if (this.session === session) this.status('Error al consultar el historial · sin datos actualizados');
+        if (this.session === session) {
+          showDatabaseStatus('rds-health', 'Sin acceso al historial');
+          this.status('Error al consultar el historial · sin datos actualizados');
+        }
       }
     };
     await Promise.all([readState(), readHistory()]);
@@ -206,13 +214,29 @@ class Monitor {
 
   render() {
     const target = document.querySelector('#movements');
+    let hasUnzoned = false;
     target.replaceChildren();
     for (const [index, row] of this.rows.entries()) {
       const tr = target.insertRow();
-      for (const value of [index + 1, row.comando, ...parts(row.fecha_hora)]) {
+      const [date, hour, source] = parts(row.fecha_hora);
+      for (const value of [index + 1, row.comando, date]) {
         tr.insertCell().textContent = value ?? '—';
       }
+      const timeCell = tr.insertCell();
+      timeCell.textContent = hour;
+      if (source) {
+        const label = document.createElement('small');
+        label.className = 'history-clock-source';
+        label.textContent = source;
+        timeCell.append(label);
+        hasUnzoned = true;
+      }
     }
+    const clockNote = document.getElementById('history-clock-note');
+    clockNote.hidden = !this.rows.length;
+    clockNote.textContent = hasUnzoned
+      ? 'Las horas locales usan la zona del navegador. Las horas del registro llegaron sin zona horaria.'
+      : 'Las horas se muestran en la zona local del navegador.';
     if (!this.rows.length) {
       const cell = target.insertRow().insertCell();
       cell.colSpan = 4;

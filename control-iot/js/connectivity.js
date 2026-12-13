@@ -1,11 +1,15 @@
 import config from '../config.js';
+import { keepLastDatabaseReading, showDatabaseStatus } from './database-status.js';
 
 export class Connectivity {
   constructor(api, vehicleId) {
     this.vehicleId = vehicleId;
     this.api = api;
     api.addEventListener('online', () => this.socket('Conectada', 'ready'));
-    api.addEventListener('disconnect', () => this.socket('Desconectada', 'offline'));
+    api.addEventListener('disconnect', () => {
+      this.socket('Desconectada', 'offline');
+      if (!config.comercial) keepLastDatabaseReading('rds-health');
+    });
     const check = () => { if (!document.hidden) void this.check(); };
     const timer = setInterval(check, 30000);
     document.addEventListener('visibilitychange', check);
@@ -26,15 +30,14 @@ export class Connectivity {
     if (this.checking) return;
     this.checking = true;
     const indicator = document.querySelector('#api-health');
-    const rds = document.querySelector('#rds-health');
     indicator.textContent = 'Comprobando…';
     indicator.dataset.state = 'pending';
     try {
       if (config.comercial) {
         const salud = await this.api.get('/salud');
         if (salud.api !== 'disponible') throw new Error('Estado desconocido');
-        rds.textContent = salud.rds === 'disponible' ? 'Disponible' : 'No disponible';
-        rds.dataset.state = salud.rds === 'disponible' ? 'ready' : 'offline';
+        if (salud.rds === 'disponible') showDatabaseStatus('rds-health', 'Disponible', 'ready');
+        else showDatabaseStatus('rds-health', 'No disponible', 'offline');
       } else if (this.api.token) {
         const status = await this.api.get('/vehiculos/' + this.vehicleId + '/dispositivo');
         if (typeof status?.conectado !== 'boolean') throw new Error('Estado desconocido');
@@ -47,7 +50,7 @@ export class Connectivity {
       indicator.textContent = 'Disponible';
       indicator.dataset.state = 'ready';
     } catch {
-      if (rds) { rds.textContent = 'Sin comprobación'; rds.dataset.state = 'neutral'; }
+      if (config.comercial) showDatabaseStatus('rds-health', 'Sin respuesta del servidor');
       indicator.textContent = 'No disponible';
       indicator.dataset.state = 'offline';
     } finally { this.checking = false; }
