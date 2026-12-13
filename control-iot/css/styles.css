@@ -243,6 +243,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   width: min(100%, 920px);
   margin-inline: auto;
 }
+.welcome-media { display: grid; min-width: 0; }
 .welcome-excavator {
   display: block;
   width: 100%;
@@ -265,7 +266,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   }
 }
 @media (max-width: 539px) and (max-height: 450px) {
-  .login-welcome:focus-within .welcome-excavator { display: none; }
+  .login-welcome:focus-within .welcome-media { display: none; }
 }
 .control-page .shell:has(.login-welcome .login:not([hidden])) {
   grid-template-rows: auto auto auto;

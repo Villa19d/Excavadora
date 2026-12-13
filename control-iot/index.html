@@ -37,8 +37,11 @@
       <p class="status" id="status" data-state="pending" aria-live="polite">Cargando…</p>
     </div>
     <div class="login-welcome">
-      <img class="welcome-excavator" src="./assets/excavadora-970.webp" width="960" height="540"
-        alt="Vista en tres cuartos del modelo 3D de la excavadora naranja 970" fetchpriority="high">
+      <picture class="welcome-media">
+        <source media="(prefers-reduced-motion: no-preference)" srcset="./assets/excavadora-970-movimiento.webp">
+        <img class="welcome-excavator" src="./assets/excavadora-970.webp" width="960" height="540"
+          alt="Vista en tres cuartos del modelo 3D de la excavadora naranja 970" fetchpriority="high">
+      </picture>
       <form class="card login" id="login" method="post" autocomplete="on" hidden>
         <input type="hidden" name="username" autocomplete="username" value="Excavadora IoT">
         <div class="login-field">
