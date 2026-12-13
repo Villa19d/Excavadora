@@ -1,4 +1,4 @@
-.gesture-frame, .control-commands { display: contents; }
+.control-commands { display: contents; }
 #header-control-status { display: contents; }
 
 .control-page[data-mobile-control] {
@@ -47,7 +47,7 @@
 }
 
 .control-page[data-mobile-control] #controls:has(.gesture-card:not([hidden])) {
-  grid-template-rows: minmax(132px, 1fr) minmax(110px, .85fr) auto;
+  grid-template-rows: minmax(176px, 1.4fr) minmax(104px, .85fr) auto;
   grid-template-areas: "camera camera" "model model" "commands commands";
 }
 
@@ -103,65 +103,8 @@
 }
 
 .control-page[data-mobile-control] .gesture-card {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  place-items: stretch;
-  align-content: stretch;
   gap: 2px;
   overflow: hidden;
-}
-
-.control-page[data-mobile-control] .gesture-help {
-  position: relative;
-  z-index: 1;
-  font-size: .82rem;
-}
-
-.control-page[data-mobile-control] .gesture-instructions {
-  position: absolute;
-  inset: 100% 0 auto;
-  max-height: min(5lh, 23dvh);
-  padding: 6px;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper);
-}
-
-.control-page[data-mobile-control] .gesture-instructions p + p { margin-top: 4px; }
-
-.control-page[data-mobile-control] .gesture-frame {
-  display: grid;
-  grid-row: 2;
-  place-items: center;
-  container-type: size;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #182c29;
-}
-
-.control-page[data-mobile-control] .gesture-preview {
-  width: min(100cqw, calc(100cqh * var(--camera-ratio, 4 / 3)));
-  height: auto;
-  aspect-ratio: var(--camera-ratio, 4 / 3);
-}
-
-.control-page[data-mobile-control] .gesture-preview video {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  object-fit: contain;
-}
-
-.control-page[data-mobile-control] #gesture-status {
-  grid-row: 3;
-  height: 1lh;
-  min-height: 0;
-  overflow: hidden;
-  font-size: .82rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .control-page[data-mobile-control] .connection-strip { padding-block: 3px; }
@@ -258,7 +201,7 @@
     grid-template-rows: minmax(78px, 1.2fr) minmax(70px, 1fr) auto;
   }
   .control-page[data-mobile-control] #controls:has(.gesture-card:not([hidden])) {
-    grid-template-rows: minmax(83px, 1fr) minmax(54px, .68fr) auto;
+    grid-template-rows: minmax(116px, 1fr) minmax(54px, .68fr) auto;
   }
 }
 
@@ -271,7 +214,7 @@
 
   .control-page[data-mobile-control] #controls:has(.gesture-card:not([hidden])) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: minmax(74px, 1fr) auto;
+    grid-template-rows: minmax(126px, 1fr) auto;
     grid-template-areas: "camera model" "commands commands";
   }
 
@@ -302,9 +245,9 @@
 @media (orientation: portrait) and (max-height: 540px), (orientation: landscape) and (max-height: 320px) {
   .control-page[data-mobile-control] .gesture-card {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(48px, 1fr);
     align-items: center;
   }
   .control-page[data-mobile-control] .gesture-frame { grid-column: 1 / -1; align-self: stretch; }
-  .control-page[data-mobile-control] #gesture-status { grid-area: 1 / 2; }
+  .control-page[data-mobile-control] .gesture-readout { grid-area: 1 / 2; justify-content: end; }
 }

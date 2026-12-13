@@ -413,13 +413,12 @@ test('la cámara etiqueta los movimientos y refleja ambos joysticks', () => {
     assert.equal(badge.textContent, 'Sin envío · ↑ Avanzar');
     assert.equal(badge.dataset.active, 'false');
 
-    camera.code = state.active = state.pulse = 4;
+    camera.code = state.active = 4;
     drive.cameraOrder = { codigo: 4, orden_enviada: true };
     render();
     assert.equal(badge.textContent, 'Enviado · → Pala derecha');
     assert.equal(badge.dataset.active, 'true');
 
-    state.pulse = null;
     state.active = 0;
     render();
     assert.equal(badge.textContent, 'Sin movimiento');

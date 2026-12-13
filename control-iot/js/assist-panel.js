@@ -5,9 +5,10 @@ const $ = id => document.getElementById(id);
 const maxVoicePhraseLength = 240;
 
 export class AssistPanel {
-  constructor(drive, actions = []) {
+  constructor(drive, actions = [], onModeChange = () => {}) {
     this.drive = drive;
     this.actions = actions;
+    this.onModeChange = onModeChange;
     this.camera = new CameraGestureInput({
       video: $('gesture-video'),
       detect: video => this.detector.detect(video),
@@ -50,7 +51,12 @@ export class AssistPanel {
     kiwi.hidden = !connected;
     kiwi.setAttribute('aria-pressed', String(voiceActive));
     kiwi.disabled = !voiceActive && (cameraActive || !available);
+    const cameraStatus = $('camera-guide-status');
+    const cameraMessage = this.camera.stream ? 'Cámara activa' : cameraActive ? 'Preparando cámara…' : '';
+    if (cameraStatus.textContent !== cameraMessage) cameraStatus.textContent = cameraMessage;
+    this.micStatus();
     if (this.camera.stream) this.renderCameraMovement();
+    this.onModeChange();
   }
 
   renderCameraMovement() {
@@ -58,11 +64,11 @@ export class AssistPanel {
     const code = this.camera.code;
     const action = this.actions.find(item => item.code === code);
     const state = this.drive.controller.snapshot();
-    const active = action && state.active === code && (code !== 4 || state.pulse === code);
+    const active = action && state.active === code;
     const result = this.drive.cameraOrder;
     let label = 'Sin movimiento';
     if (active && result?.codigo === code) {
-      const status = result.orden_enviada ? 'Enviado' : result.salidas_confirmadas ? 'Confirmado' : 'Sin envío';
+      const status = result.salidas_confirmadas ? 'Confirmado' : result.orden_enviada ? 'Enviado' : 'Sin envío';
       label = `${status} · ${action.arrow} ${action.name}`;
     } else if (action && state.pending && !active) {
       label = `Enviando · ${action.arrow} ${action.name}`;
@@ -74,9 +80,10 @@ export class AssistPanel {
   }
 
   micStatus() {
-    $('kiwi-status').textContent = this.listener
-      ? (this.listener.waiting ? 'Kiwi · Te escucho…' : 'Kiwi activo')
-      : '';
+    const status = $('kiwi-status');
+    const message = this.running ? 'Procesando tu orden…'
+      : this.listener ? (this.listener.waiting ? 'Te escucho…' : this.micReady ? 'Kiwi activo' : 'Preparando micrófono…') : '';
+    if (status.textContent !== message) status.textContent = message;
   }
 
   toggleListening() {
@@ -88,10 +95,11 @@ export class AssistPanel {
     if (!this.drive.canUseAssist() || this.cameraActive) return;
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Speech) return this.show('Este navegador no ofrece reconocimiento de voz.');
-    this.show('Di «Kiwi» y tu orden. Para detenerte, di «Kiwi, para».');
+    this.show('');
+    this.micReady = false;
     const listener = this.listener = new KiwiListener({
       Speech,
-      onStatus: () => this.micStatus(),
+      onStatus: () => { this.micReady = true; this.micStatus(); },
       onCommand: phrase => {
         if (!this.running && !this.drive.canUseAssist()) {
           this.show('Suelta el control manual o termina la demo antes de usar Kiwi.');
@@ -125,6 +133,7 @@ export class AssistPanel {
       return;
     }
     this.listener?.resetWake();
+    $('kiwi-result').textContent = '';
     const run = this.running = new AbortController();
     this.render();
     this.show('Interpretando la orden…');
@@ -156,7 +165,7 @@ export class AssistPanel {
           return result;
         },
       });
-      if (this.running === run) this.show(`Orden completada. Envíos a la placa: ${sent} de ${total}.`);
+      if (this.running === run) $('kiwi-result').textContent = `Orden completada. Envíos a la placa: ${sent} de ${total}.`;
     } catch (error) {
       if (this.running === run) this.show(error.message);
     } finally {
@@ -189,7 +198,6 @@ export class AssistPanel {
         throw new Error('No se pudo activar el control por cámara.');
       }
       $('gesture-card').hidden = false;
-      $('gesture-help').hidden = false;
       this.show('');
       void this.camera.sample(this.camera.stream);
     } catch (error) {
@@ -208,6 +216,7 @@ export class AssistPanel {
     this.running?.abort();
     this.running = null;
     this.stopListening();
+    $('kiwi-result').textContent = '';
     this.cameraRequest?.abort();
     this.cameraRequest = null;
     this.camera.stop();
@@ -215,7 +224,6 @@ export class AssistPanel {
     this.drive.reflectAssistMovement(0);
     this.detector?.close();
     this.detector = null;
-    $('gesture-help').hidden = true;
     $('gesture-card').hidden = true;
     this.render();
   }

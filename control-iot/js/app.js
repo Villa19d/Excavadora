@@ -8,6 +8,7 @@ import { showDatabaseStatus } from './database-status.js';
 
 const $ = id => document.getElementById(id);
 const { actions, resolveCommands, createController, gamepadInputs } = globalThis.VehicleDrive;
+const guideMethods = { camera: 'start-camera', voice: 'listen-voice', tilt: 'start-gyro' };
 const keysStorage = 'excavadora.keys';
 const heartbeatTimeout = 650;
 const cancelledOrder = { cancelado: true };
@@ -51,7 +52,7 @@ class DrivePage {
       new Joystick($('vehicle-stick'), vehicleDirections, inputs),
       new Joystick($('bucket-stick'), bucketDirections, inputs),
     ];
-    this.assist = new AssistPanel(this, actions);
+    this.assist = new AssistPanel(this, actions, () => this.renderControlMethod());
     this.gyro = new ControlTilt(this);
     $('arm').onclick = () => {
       if (this.controller.snapshot().armed) void this.stop();
@@ -308,15 +309,29 @@ class DrivePage {
       const label = button.querySelector('span');
       if (label.textContent !== text) label.textContent = text;
     }
-    const selected = document.querySelector('.mode-buttons button[aria-pressed="true"]') || $('arm');
+    this.renderControlMethod();
+  }
+
+  renderControlMethod() {
+    const mode = this.assist.cameraActive ? 'camera'
+      : this.assist.listener || this.assist.running ? 'voice'
+        : this.gyro.active ? 'tilt' : '';
+    if (mode && document.body.dataset.assistMode !== mode) {
+      document.body.dataset.assistMode = mode;
+      document.querySelector('.shell').scrollTop = 0;
+    } else if (!mode) {
+      delete document.body.dataset.assistMode;
+    }
+    const selected = $(guideMethods[mode] || 'arm');
     const previous = document.querySelector('.mode-buttons button[aria-current="true"]');
     if (selected !== previous) {
       previous?.removeAttribute('aria-current');
       selected.setAttribute('aria-current', 'true');
     }
-    $('open-control-modes').textContent = selected.querySelector('strong').textContent;
+    const label = selected.querySelector('strong').textContent;
+    const trigger = $('open-control-modes');
+    if (trigger.textContent !== label) trigger.textContent = label;
   }
-
 
   activate(source) {
     if (this.assist.cameraActive && source !== 'camera') return false;

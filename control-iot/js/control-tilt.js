@@ -1,4 +1,5 @@
 import { bucketDirections, direction, vehicleDirections } from './joystick.js';
+import { codeNames } from './twin-config.js';
 
 const neutralDegrees = 10;
 const firstReadingTimeout = 2000;
@@ -49,6 +50,7 @@ export class ControlTilt {
     this.status.hidden = !session?.listening;
     const message = !session?.center ? 'Mantén el teléfono quieto para calibrar.'
       : session.needsCenter ? 'Vuelve al centro.'
+        : session.code ? `Inclinación detectada · ${codeNames[session.code]}`
         : session.held === null ? 'Inclina para conducir.' : 'Inclina a los lados para girar la pala.';
     if (this.status.textContent !== message) this.status.textContent = message;
   }
@@ -135,6 +137,7 @@ export class ControlTilt {
       session.code = 0;
     }
     this.drive.reflectAssistMovement(session.code);
+    this.render();
   }
 
   stopIfUnavailable() {

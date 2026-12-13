@@ -127,6 +127,7 @@ export class TwinPage {
     $('twin-tour').hidden = real;
     $('twin-tour').disabled = !this.viewer || this.viewer.lost || this.activating || this.stopping;
     $('twin-instruction').textContent = this.armed ? 'Control activo · ' + $('twin-source').selectedOptions[0].textContent : 'Activa el control para empezar.';
+    for (const source of ['gesture', 'voice', 'gyro']) $(`twin-${source}-guide`).hidden = this.source !== source;
     for (const stick of this.sticks) stick.element.setAttribute('aria-disabled', String(!this.armed || this.source !== 'manual'));
   }
   async changeMode() {
@@ -144,7 +145,6 @@ export class TwinPage {
     const epoch = ++this.epoch; this.activating = true; this.notice(); this.render();
     try {
       if (this.source === 'gesture') {
-        this.notice('Centra una mano: palma abierta para conducir, índice levantado para la pala. Cierra la mano para detener.');
         const { CameraGestureInput, createPalmDetector } = await import('./assist.js');
         const detector = await createPalmDetector($('twin-landmarks'));
         if (epoch !== this.epoch) { detector.close(); return; }
@@ -152,12 +152,13 @@ export class TwinPage {
         this.camera = new CameraGestureInput({ video: $('twin-video'), detect: v => detector.detect(v), draw: hands => detector.draw($('twin-video'), hands),
           press: (c, s) => this.press(c, s), release: s => this.release(s), ended: msg => { void this.stop(); this.notice(msg); },
           status: msg => { $('twin-input-status').textContent = msg; } });
-        await this.camera.start();
+        const ready = await this.camera.start();
+        if (epoch !== this.epoch) return;
+        if (!ready) throw new Error('No se pudo activar el control por cámara.');
       } else if (this.source === 'gyro') {
         if (!window.DeviceOrientationEvent) throw new Error('Este dispositivo no ofrece giroscopio al navegador.');
         if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') throw new Error('No se autorizó el giroscopio.');
         this.gyroCenter = null; this.gyroLast = performance.now();
-        this.notice('Sostén el móvil en posición cómoda: la primera lectura centra el control. Inclínalo para conducir.');
       } else if (this.source === 'voice') {
         const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!Speech) throw new Error('Este navegador no ofrece reconocimiento de voz.');
@@ -168,6 +169,7 @@ export class TwinPage {
       if (epoch !== this.epoch || document.hidden) return;
       this.armed = true;
       if (this.mode === 'real') this.sync.arm();
+      if (this.source === 'gesture') this.camera.sample(this.camera.stream);
       this.status(this.mode === 'demo' ? 'DEMO · control local activo' : 'REAL armado · esperando nuevos eventos WSS');
     } catch (e) { await this.stop(); this.notice(e.message); }
     finally { if (epoch === this.epoch) this.activating = false; this.render(); }

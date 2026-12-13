@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/control-model.css">
   <link rel="stylesheet" href="./css/control-mobile.css">
+  <link rel="stylesheet" href="./css/control-guides.css">
   <link rel="stylesheet" href="./css/recorrido.css">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script>
   <script src="./js/drive-controller.js" defer></script>
@@ -59,6 +60,55 @@
         <label class="remember-code"><input id="remember-code" type="checkbox"> Recordar código en este dispositivo</label>
       </form>
     </div>
+    <div class="assist-guides">
+      <section id="camera-guide" class="assist-guide" aria-labelledby="camera-guide-title">
+        <div class="assist-guide-header">
+          <h2 id="camera-guide-title">Control con la mano</h2>
+          <p id="camera-guide-status" class="assist-guide-state" role="status"></p>
+        </div>
+        <p>Centra una sola mano en el círculo del video al empezar y al cambiar de gesto. Para parar, vuelve al centro o cierra el puño.</p>
+        <div class="assist-guide-grid">
+          <div class="assist-guide-tile">
+            <span class="guide-symbol" aria-hidden="true">✋</span>
+            <div><h3>Palma abierta · Vehículo</h3><p>Arriba avanza, abajo retrocede y a los lados gira.</p></div>
+          </div>
+          <div class="assist-guide-tile">
+            <span class="guide-symbol" aria-hidden="true">☝️</span>
+            <div><h3>Índice levantado · Pala</h3><p>Arriba agarra, abajo suelta y a los lados gira la pala.</p></div>
+          </div>
+        </div>
+      </section>
+      <section id="voice-guide" class="assist-guide" aria-labelledby="voice-guide-title">
+        <div class="assist-guide-header">
+          <h2 id="voice-guide-title">Control por voz con Kiwi</h2>
+          <p id="kiwi-status" class="assist-guide-state" role="status"></p>
+        </div>
+        <p>Empieza cada orden con <strong>Kiwi</strong>. También puedes decir solo «Kiwi» y dar la orden cuando aparezca «Te escucho…».</p>
+        <ul class="assist-phrases" aria-label="Frases de ejemplo">
+          <li><q>Kiwi, avanza un segundo</q></li>
+          <li><q>Kiwi, gira la pala a la derecha</q></li>
+          <li><q>Kiwi, saluda con la pala</q></li>
+          <li class="assist-stop-phrase"><q>Kiwi, para</q></li>
+        </ul>
+        <p id="kiwi-result" class="assist-guide-result" role="status"></p>
+      </section>
+      <section id="tilt-guide" class="assist-guide" aria-labelledby="tilt-guide-title">
+        <div class="assist-guide-header">
+          <h2 id="tilt-guide-title">Control con el teléfono</h2>
+          <p id="gyro-status" class="assist-guide-state" role="status" hidden></p>
+        </div>
+        <p>Sostén el teléfono en una posición cómoda y mantenlo quieto al empezar. Vuelve a esa posición para detenerte.</p>
+        <div class="assist-guide-grid tilt-guide-grid">
+          <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">↑</span><div><h3>Avanza</h3><p>Aleja de ti el borde superior.</p></div></div>
+          <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">↓</span><div><h3>Retrocede</h3><p>Acerca a ti el borde superior.</p></div></div>
+          <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">↔</span><div><h3>Gira</h3><p>Inclina el teléfono hacia el lado al que quieres girar.</p></div></div>
+        </div>
+        <div class="tilt-guide-bucket">
+          <button id="gyro-bucket" type="button" aria-pressed="false" hidden>Mantén para girar la pala</button>
+          <p>Con el botón presionado, vuelve al centro e inclina el teléfono a izquierda o derecha.</p>
+        </div>
+      </section>
+    </div>
     <section id="controls" class="console" hidden>
       <section class="toolbar card" aria-labelledby="mode-heading">
         <div class="toolbar-top">
@@ -77,13 +127,12 @@
         </div>
         <div class="mode-buttons">
           <button id="arm" type="button" aria-current="true" aria-pressed="false" aria-describedby="manual-hint"><strong>Manual</strong><span>Joysticks y teclado</span></button>
-          <button id="start-camera" type="button" aria-pressed="false" disabled><strong>Cámara</strong><span>Gestos con la mano</span></button>
-          <button id="listen-voice" type="button" aria-pressed="false" disabled><strong>Voz · Kiwi</strong><span>Di una orden en voz alta</span></button>
-          <button id="start-gyro" type="button" aria-pressed="false" disabled><strong>Inclinación</strong><span>Inclina el teléfono</span></button>
+          <button id="start-camera" type="button" aria-pressed="false" aria-controls="camera-guide" disabled><strong>Cámara</strong><span>Gestos con la mano</span></button>
+          <button id="listen-voice" type="button" aria-pressed="false" aria-controls="voice-guide" disabled><strong>Voz · Kiwi</strong><span>Di una orden en voz alta</span></button>
+          <button id="start-gyro" type="button" aria-pressed="false" aria-controls="tilt-guide" disabled><strong>Inclinación</strong><span>Inclina el teléfono</span></button>
         </div>
         <div class="mode-feedback">
           <p id="manual-hint" role="status">Activa Manual para usar los joysticks.</p>
-          <p id="kiwi-status" role="status"></p>
         </div>
       </section>
       <div class="stick-grid">
@@ -95,7 +144,6 @@
             </div>
           </div>
           <div class="stick-legend"><span>↑ Avanza</span><span>← → Gira</span><span>↓ Retrocede</span></div>
-          <p id="gyro-status" class="gyro-control" role="status" hidden></p>
         </section>
         <section class="control-model" aria-label="Gemelo digital de la excavadora">
           <div id="control-model-viewport" class="control-model-viewport"></div>
@@ -111,26 +159,21 @@
             </div>
           </div>
           <div class="stick-legend"><span>↑ Agarra</span><span>← → Gira</span><span>↓ Suelta</span></div>
-          <button id="gyro-bucket" class="gyro-control" type="button" aria-pressed="false" hidden>Mantén para girar la pala</button>
         </section>
       </div>
       <section class="card gesture-card" id="gesture-card" aria-label="Cámara de gestos" hidden>
-        <details id="gesture-help" class="gesture-help" hidden>
-          <summary>Cómo usar la cámara</summary>
-          <div class="gesture-instructions">
-            <p><strong>Palma abierta</strong> para conducir. <strong>Índice levantado</strong> para usar la pala.</p>
-            <p>Empieza en el centro. Vuelve al centro o cierra la mano para parar.</p>
-          </div>
-        </details>
+        <h2 class="gesture-title">Cámara en vivo</h2>
         <div class="gesture-frame">
           <div id="gesture-preview" class="gesture-preview">
             <video id="gesture-video" playsinline muted aria-label="Vista de la cámara"></video>
             <canvas id="gesture-landmarks" class="gesture-landmarks" aria-hidden="true"></canvas>
             <div class="gesture-center" aria-hidden="true"></div>
-            <p id="gesture-movement" class="gesture-movement" role="status">Sin movimiento</p>
           </div>
         </div>
-        <p id="gesture-status" class="muted" role="status"></p>
+        <div class="gesture-readout">
+          <p id="gesture-status" class="muted" role="status"></p>
+          <p id="gesture-movement" class="gesture-movement" role="status">Sin movimiento</p>
+        </div>
       </section>
       <div class="control-commands">
         <section class="card actions" aria-labelledby="functions-heading">

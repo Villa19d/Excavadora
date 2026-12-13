@@ -5,6 +5,7 @@
   <meta name="theme-color" content="#151917"><title>Gemelo digital | Excavadora IoT</title>
   <link rel="icon" href="./assets/favicon/excavadora-192.png">
   <link rel="stylesheet" href="./css/styles.css"><link rel="stylesheet" href="./css/twin.css">
+  <link rel="stylesheet" href="./css/control-guides.css">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script>
   <script type="module" src="./js/twin-entry.js"></script>
 </head>
@@ -26,6 +27,30 @@
       <button class="primary" type="button" id="twin-arm" disabled>Activar control</button>
       <button type="button" id="twin-connect" hidden>Conectar unidad</button>
       <span id="twin-unit">Unidad de referencia · 20 cm</span>
+    </section>
+    <section id="twin-gesture-guide" class="assist-guide twin-assist-guide" aria-labelledby="twin-gesture-title" hidden>
+      <h2 id="twin-gesture-title">Control con la mano</h2>
+      <p>Centra una sola mano en el video al empezar y al cambiar de gesto. Para parar, vuelve al centro o cierra el puño.</p>
+      <div class="assist-guide-grid">
+        <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">✋</span><div><h3>Palma abierta · Vehículo</h3><p>Arriba avanza, abajo retrocede y a los lados gira.</p></div></div>
+        <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">☝️</span><div><h3>Índice levantado · Pala</h3><p>Arriba agarra, abajo suelta y a los lados gira la pala.</p></div></div>
+      </div>
+    </section>
+    <section id="twin-voice-guide" class="assist-guide twin-assist-guide" aria-labelledby="twin-voice-title" hidden>
+      <h2 id="twin-voice-title">Control por voz con Kiwi</h2>
+      <p>Di «Kiwi» y una orden corta. Revisa la orden que aparece y pulsa <strong>Ejecutar</strong>.</p>
+      <ul class="assist-phrases" aria-label="Frases de ejemplo">
+        <li><q>Kiwi, avanza</q></li><li><q>Kiwi, gira a la derecha</q></li><li><q>Kiwi, pala izquierda</q></li><li class="assist-stop-phrase"><q>Kiwi, para</q></li>
+      </ul>
+    </section>
+    <section id="twin-gyro-guide" class="assist-guide twin-assist-guide" aria-labelledby="twin-gyro-title" hidden>
+      <h2 id="twin-gyro-title">Control con el teléfono</h2>
+      <p>Mantén el teléfono quieto al activar el control. Vuelve a esa posición para detenerte.</p>
+      <div class="assist-guide-grid tilt-guide-grid">
+        <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">↑</span><div><h3>Avanza</h3><p>Aleja de ti el borde superior.</p></div></div>
+        <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">↓</span><div><h3>Retrocede</h3><p>Acerca a ti el borde superior.</p></div></div>
+        <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">↔</span><div><h3>Gira</h3><p>Inclina el teléfono hacia el lado al que quieres girar.</p></div></div>
+      </div>
     </section>
     <div class="twin-workspace">
       <section class="twin-stage" aria-label="Visor tridimensional">
