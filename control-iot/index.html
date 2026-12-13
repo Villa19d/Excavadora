@@ -30,13 +30,13 @@
     <div id="header-control-status"></div>
     <button id="open-control-modes" type="button" class="subtle" popovertarget="control-modes" hidden>Modo</button>
     <button id="open-control-options" type="button" class="subtle" popovertarget="control-options" hidden>Opciones</button>
-    <button id="stop" type="button" class="danger stop-control" hidden>Detener</button>
+    <button id="stop" type="button" class="danger stop-control" disabled title="Disponible al conectar el control">Detener</button>
     <button id="logout" type="button" class="subtle session-end" hidden>Cerrar sesión</button>
   </header>
   <main class="shell">
     <div class="title page-heading">
       <h1>Control de la excavadora</h1>
-      <p class="status" id="status" data-state="pending" aria-live="polite">Cargando…</p>
+      <p class="status" id="status" data-state="pending" aria-live="polite">Preparando el acceso…</p>
     </div>
     <div class="login-welcome">
       <picture class="welcome-media">
@@ -44,7 +44,7 @@
         <img class="welcome-excavator" src="./assets/excavadora-970.webp" width="960" height="540"
           alt="Vista en tres cuartos del modelo 3D de la excavadora naranja 970" fetchpriority="high">
       </picture>
-      <form class="card login" id="login" method="post" autocomplete="on" hidden>
+      <form class="card login" id="login" method="post" autocomplete="on">
         <input type="hidden" name="username" autocomplete="username" value="Excavadora IoT">
         <div class="login-field">
           <label for="token">Código de acceso</label>
@@ -76,13 +76,13 @@
           </div>
         </div>
         <div class="mode-buttons">
-          <button id="arm" type="button" aria-pressed="false"><strong>Manual</strong><span>Joysticks</span></button>
-          <button id="start-camera" type="button" aria-pressed="false" hidden disabled><strong>Cámara</strong><span>Gestos con la mano</span></button>
-          <button id="listen-voice" type="button" aria-pressed="false" hidden disabled><strong>Voz · Kiwi</strong><span>Di una orden en voz alta</span></button>
-          <button id="start-gyro" type="button" aria-pressed="false" hidden disabled><strong>Giroscopio</strong><span>Inclina el teléfono</span></button>
+          <button id="arm" type="button" aria-current="true" aria-pressed="false" aria-describedby="manual-hint"><strong>Manual</strong><span>Joysticks y teclado</span></button>
+          <button id="start-camera" type="button" aria-pressed="false" disabled><strong>Cámara</strong><span>Gestos con la mano</span></button>
+          <button id="listen-voice" type="button" aria-pressed="false" disabled><strong>Voz · Kiwi</strong><span>Di una orden en voz alta</span></button>
+          <button id="start-gyro" type="button" aria-pressed="false" disabled><strong>Inclinación</strong><span>Inclina el teléfono</span></button>
         </div>
         <div class="mode-feedback">
-          <p id="manual-hint" hidden>Mantén el joystick para mover y suéltalo para detenerte.</p>
+          <p id="manual-hint" role="status">Activa Manual para usar los joysticks.</p>
           <p id="kiwi-status" role="status"></p>
         </div>
       </section>
@@ -90,7 +90,7 @@
         <section class="card stick-card">
           <div class="stick-label"><h2>Vehículo</h2><span>W A S D</span></div>
           <div class="stick-area">
-            <div class="stick" id="vehicle-stick" role="group" aria-label="Joystick del vehículo">
+            <div class="stick" id="vehicle-stick" role="group" aria-label="Joystick del vehículo" aria-describedby="manual-hint" aria-disabled="true">
               <span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span>
             </div>
           </div>
@@ -99,14 +99,14 @@
         </section>
         <section class="control-model" aria-label="Gemelo digital de la excavadora">
           <div id="control-model-viewport" class="control-model-viewport"></div>
-          <output id="control-model-speed" class="control-model-speed" aria-label="Multiplicador de velocidad del modelo">×1</output>
+          <output id="control-model-speed" class="control-model-speed" aria-label="Velocidad del modelo 3D">Velocidad 3D ×1</output>
           <p id="control-model-status" role="status">Cargando la excavadora 3D…</p>
           <button type="button" id="control-model-reset" aria-label="Restablecer la vista trasera de la excavadora" hidden>Centrar</button>
         </section>
         <section class="card stick-card">
           <div class="stick-label"><h2>Pala</h2><span>↑ ← ↓ →</span></div>
           <div class="stick-area">
-            <div class="stick" id="bucket-stick" role="group" aria-label="Joystick de la pala">
+            <div class="stick" id="bucket-stick" role="group" aria-label="Joystick de la pala" aria-describedby="manual-hint" aria-disabled="true">
               <span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span>
             </div>
           </div>
@@ -199,9 +199,9 @@
     </div>
   </section>
   <aside class="connection-strip" aria-label="Conectividad">
-    <span title="WebSocket WSS">Enlace <b id="ws-health">Desconectado</b></span>
-    <span title="Disponibilidad HTTPS del contrato OpenAPI">Servidor <b id="api-health">Comprobando</b></span>
-    <span title="Amazon RDS">Base de datos <b id="rds-health">Sin verificar</b></span>
+    <span>Página en vivo <b id="ws-health">Sin sesión</b></span>
+    <span>Servidor <b id="api-health">Comprobando…</b></span>
+    <span>Base de datos <b id="rds-health">Sin comprobación</b></span>
   </aside>
   <footer class="site-footer">
     <span>Proyecto de Rodrigo Del Villar · 2026</span>

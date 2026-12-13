@@ -26,7 +26,7 @@
   border: 1px solid transparent;
   border-radius: 999px;
   padding: 5px 10px;
-  font-size: .78rem;
+  font-size: .82rem;
   font-weight: 700;
 }
 .twin-badge { background: #e8e8dd; border-color: #c7c9ba; }
@@ -88,8 +88,7 @@
   color: #fff3db;
   border: 1px solid #c6b48c66;
 }
-.twin-stage-bottom span { padding: 4px 7px; border-radius: 5px; font-size: .75rem; }
-#twin-stats { flex: none; font-variant-numeric: tabular-nums; }
+.twin-stage-bottom span { padding: 4px 7px; border-radius: 5px; font-size: .82rem; }
 
 .twin-view-tools {
   display: flex;
@@ -140,7 +139,7 @@
   gap: 10px;
 }
 .twin-stick-column h2, .twin-control-hint { text-align: center; }
-.twin-stick-column small { display: block; margin-top: 2px; color: var(--muted); font-size: .76rem; }
+.twin-stick-column small { display: block; margin-top: 2px; color: var(--muted); font-size: .82rem; }
 .twin-controls .stick { width: min(100%, 148px); margin-block: 6px 0; }
 .twin-control-hint { font-size: .86rem; }
 .twin-control-hint p { margin: 7px 0; font-size: .8rem; }

@@ -235,7 +235,7 @@ export class AccessForm {
         intento = 0;
         content.hidden = false;
         notice.textContent = '';
-        status.textContent = 'Conectado · Unidad ' + vehicleId;
+        status.textContent = 'Sesión en vivo · Unidad ' + vehicleId;
         status.dataset.state = 'ready';
         void connectivity.check();
       } catch (err) {
@@ -344,8 +344,8 @@ export class AccessForm {
         form.replaceWith(formPosition);
         content.hidden = false;
         void connectivity.check();
-        setStatus('Conectado', 'ready');
-        connectivity.socket('En línea', 'ready');
+        setStatus(role === 'iot-control' ? 'Sesión de control activa' : 'Monitoreo en vivo', 'ready');
+        connectivity.socket('Conectada', 'ready');
       } catch (error) {
         if (version !== accessVersion) return;
         api.close();
@@ -375,7 +375,7 @@ export class AccessForm {
       formPosition.replaceWith(form);
       form.hidden = false;
       api.token = '';
-      setStatus('Sin conexión', 'offline');
+      setStatus('Acceso pendiente', 'neutral');
       clearTimeout(reconnectTimer);
       saveCode('sessionStorage', '');
       saveCode('localStorage', '');
@@ -399,6 +399,6 @@ export class AccessForm {
       }
     }
     form.hidden = false;
-    setStatus('Sin conexión', 'offline');
+    setStatus('Acceso pendiente', 'neutral');
   }
 }

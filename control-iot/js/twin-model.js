@@ -132,9 +132,12 @@ export function createExcavator() {
       pin(track,x,0,faceZ+sign*.002,.0022,.0015,steel);
       box(track,.0023,.0005,.0002,dark,x,0,faceZ+sign*.0029,'idler_screw_slot');
     }
-    const blocks = [];
-    for (let i = 0; i < 42; i++) blocks.push(mesh(track,treadGeometry,rubber,0,0,0,'track_link_'+i));
-    treads.push({ side, blocks });
+    const blocks = new THREE.InstancedMesh(treadGeometry, rubber, 42);
+    blocks.name = 'track_links_' + side;
+    blocks.castShadow = blocks.receiveShadow = true;
+    blocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    track.add(blocks);
+    treads.push({ side, blocks, previousDistance: undefined });
   }
   const swivel = pin(chassis, -.010, .034, 0, .018, .009, guard); swivel.rotation.x = 0;
   const turret = group('turret_pivot', chassis, -.008, .038, 0);
@@ -297,6 +300,7 @@ export function createExcavator() {
   piston(boom,[.007,.024,0],stick,[.004,.013,0]);
   piston(stick,[.009,-.008,-.012],bellcrank,[.011,0,-.012]);
   const v1=new THREE.Vector3(),v2=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+  const treadTransform = new THREE.Object3D();
   function update(p) {
     root.position.set(p.x,0,p.z); root.rotation.y=p.heading;
     turret.rotation.y=p.turret; boom.rotation.z=p.boom; stick.rotation.z=p.stick; bucket.rotation.z=p.bucket;
@@ -309,8 +313,19 @@ export function createExcavator() {
     bellcrank.rotation.z=Math.atan2(d.y-linkageA.y,d.x-linkageA.x);
     coupler.position.set(d.x,d.y,0);coupler.rotation.z=Math.atan2(c.y-d.y,c.x-d.x);
     for (const {wheel,side} of rollers) wheel.rotation.y=p[side]/.012;
-    for (const {blocks,side} of treads) for (let i=0;i<blocks.length;i++) {
-      const q=trackPoint(i/blocks.length+p[side]/perimeter); blocks[i].position.set(q.x,q.y,0); blocks[i].rotation.z=q.angle;
+    for (const tread of treads) {
+      const { blocks, side } = tread;
+      const distance = p[side];
+      if (tread.previousDistance === distance) continue;
+      for (let i = 0; i < blocks.count; i++) {
+        const point = trackPoint(i / blocks.count + distance / perimeter);
+        treadTransform.position.set(point.x, point.y, 0);
+        treadTransform.rotation.z = point.angle;
+        treadTransform.updateMatrix();
+        blocks.setMatrixAt(i, treadTransform.matrix);
+      }
+      blocks.instanceMatrix.needsUpdate = true;
+      tread.previousDistance = distance;
     }
     root.updateMatrixWorld(true);
     for (const {anchorA,anchorB,barrel,rod} of pistons) {

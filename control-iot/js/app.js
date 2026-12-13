@@ -168,7 +168,8 @@ class DrivePage {
     this.commands.set(0, 0);
     $('demo').replaceChildren(new Option('Elige una demo', ''));
     for (const demo of demos.filter(d => d.activo === 1)) {
-      $('demo').add(new Option(demo.nombre, demo.id_demo));
+      const asiente = /^s[ií]$/i.test(demo.nombre.trim()) && /^dice s[ií]$/i.test(demo.descripcion?.trim());
+      $('demo').add(new Option(asiente ? 'Asentir con la pala' : demo.nombre, demo.id_demo));
     }
     this.render();
     void this.refreshDevice();
@@ -181,10 +182,10 @@ class DrivePage {
     try {
       const { TwinViewer } = await import('./twin-viewer.js');
       if (this.pageClosed) return;
-      const viewer = this.modelViewer = new TwinViewer($('control-model-viewport'), this.modelMotion, undefined, { followVehicle: true });
+      const viewer = this.modelViewer = new TwinViewer($('control-model-viewport'), this.modelMotion, { followVehicle: true });
       reset.onclick = () => viewer.view('rear');
       viewer.onRendered = () => {
-        status.textContent = 'Pose estimada';
+        status.textContent = 'El 3D reproduce las órdenes de control';
         reset.hidden = false;
         viewer.onRendered = null;
       };
@@ -252,7 +253,7 @@ class DrivePage {
       const device = await this.api.call('estado', {}, 1000);
       if (this.api.socket !== socket) return;
       if (device.listo) this.showDevice('Vehículo listo', 'ready');
-      else if (device.conectado) this.showDevice('Esperando control WiFi');
+      else if (device.conectado) this.showDevice('Vehículo conectado · control Wi-Fi en espera');
       else this.showDevice('Vehículo sin conexión', 'offline');
     } catch {
       if (this.api.socket === socket) this.showDevice('Estado no disponible', 'offline');
@@ -266,18 +267,24 @@ class DrivePage {
     const cameraActive = this.assist?.cameraActive;
     const functions = armed && !cameraActive;
     const manual = functions && !this.gyro.active;
-    $('arm').disabled = Boolean(this.busy || this.stopping || this.execution || cameraActive || this.gyro.active || this.assist?.running);
+    const switching = this.busy || this.stopping || this.execution;
+    $('arm').disabled = Boolean(switching || cameraActive || this.gyro.active || this.assist?.running);
     $('operation-mode').disabled = armed || !!this.stopping || !!this.busy || !!this.execution ||
       !!this.assist?.running || !!cameraActive || !!this.assist?.listener || this.gyro.active;
     $('arm').setAttribute('aria-pressed', String(manual));
-    $('manual-hint').hidden = !manual;
-    $('stop').hidden = !this.hasControlConnection();
+    const anotherMethod = cameraActive || this.gyro.active || this.assist?.running || this.assist?.listener;
+    const hint = manual ? 'Mantén el joystick para mover y suéltalo para detenerte.'
+      : anotherMethod ? 'Detén el método activo para usar los joysticks.'
+        : switching ? 'Joysticks en pausa. Espera a que termine la operación.' : 'Activa Manual para usar los joysticks.';
+    if ($('manual-hint').textContent !== hint) $('manual-hint').textContent = hint;
+    $('stop').disabled = !this.hasControlConnection();
+    $('stop').title = $('stop').disabled ? 'Disponible al conectar el control' : 'Detener el control de esta sesión';
     $('run-demo').disabled = this.busy || (!this.execution && !$('demo').value);
     $('run-demo').textContent = this.execution ? 'Cancelar' : 'Ejecutar';
     $('demo').disabled = this.busy || !!this.execution;
     for (const stick of this.sticks || []) stick.element.setAttribute('aria-disabled', String(!manual));
     const speed = $('control-model-speed');
-    const speedLabel = `×${this.modelMotion.travelMultiplier}`;
+    const speedLabel = `Velocidad 3D ×${String(this.modelMotion.travelMultiplier).replace('.', ',')}`;
     if (speed.value !== speedLabel) speed.value = speedLabel;
     document.querySelectorAll('[data-code]').forEach(button => {
       const code = Number(button.dataset.code);
@@ -286,9 +293,22 @@ class DrivePage {
     });
     this.assist?.render();
     this.gyro.render();
-    const mode = document.querySelector('.mode-buttons button[aria-pressed="true"] strong');
-    $('open-control-modes').textContent = mode?.textContent || 'Modo';
+    for (const [id, description] of [['start-camera', 'Gestos con la mano'], ['listen-voice', 'Di una orden en voz alta'], ['start-gyro', 'Inclina el teléfono']]) {
+      const button = $(id);
+      const text = button.disabled ? (this.practice.enabled ? 'Disponible en Vehículo real'
+        : switching ? 'Espera a que termine la operación' : 'Pausa el método activo para cambiar') : description;
+      const label = button.querySelector('span');
+      if (label.textContent !== text) label.textContent = text;
+    }
+    const selected = document.querySelector('.mode-buttons button[aria-pressed="true"]') || $('arm');
+    const previous = document.querySelector('.mode-buttons button[aria-current="true"]');
+    if (selected !== previous) {
+      previous?.removeAttribute('aria-current');
+      selected.setAttribute('aria-current', 'true');
+    }
+    $('open-control-modes').textContent = selected.querySelector('strong').textContent;
   }
+
 
   activate(source) {
     if (this.assist.cameraActive && source !== 'camera') return false;
@@ -383,9 +403,9 @@ class DrivePage {
     this.cameraOrder = code && this.assist.camera.stream ? result : null;
     if (this.assist.camera.stream) this.assist.renderCameraMovement();
     if (result.orden_enviada) {
-      this.show(code === 0 ? 'Parada enviada por WebSocket' : 'Orden enviada por WebSocket', 'info');
+      this.show(code === 0 ? 'Parada enviada al vehículo.' : 'Orden enviada al vehículo.', 'info');
     } else if (code && result.recibida) {
-      this.show(('Orden recibida por la API. ' + (result.mensaje || '')).trim(), 'info');
+      this.show('El servidor recibió la orden. No hay confirmación del vehículo.', 'info');
     }
     return result;
   }
@@ -418,7 +438,7 @@ class DrivePage {
         if (cancel) jobs.push(this.api.call('demo_cancelar'));
       }
       for (const result of await Promise.all(jobs)) {
-        if (result.orden_enviada) this.show('Parada enviada por WebSocket', 'info');
+        if (result.orden_enviada) this.show('Parada enviada al vehículo.', 'info');
         else if (result.salidas_confirmadas === false) this.show(result.mensaje);
       }
     } catch (error) { if (this.api.socket) this.show(error.message); }

@@ -80,6 +80,8 @@ h2 { font-size: 1.1rem; margin: 0; }
 .status[data-state="pending"]::before { background: #9e6c16; }
 .status[data-state="offline"] { color: #78382e; background: #f7e8df; }
 .status[data-state="offline"]::before { background: #a55343; }
+.status[data-state="neutral"] { background: #eee5d7; color: #55534b; }
+.status[data-state="neutral"]::before { background: #777268; }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: clamp(12px, 2vw, 22px); }
 .page-heading { align-items: center; }
 .page-heading h1 { margin: 0; }
@@ -321,7 +323,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 .mode-feedback p { margin: 0; color: var(--muted); font-size: .78rem; }
 .mode-feedback p:empty { display: none; }
 .control-page .stick-grid { grid-area: sticks; }
-.control-page .actions { grid-area: actions; display: grid; gap: 5px; align-content: start; }
+.control-page .actions { grid-area: actions; display: grid; gap: 5px; align-content: start; min-block-size: min-content; }
 .control-page .demo { grid-area: demo; gap: 5px 8px; }
 .control-page .stick-grid { gap: var(--space); min-height: 0; }
 .control-page .stick-card {
@@ -376,10 +378,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 .control-feedback > p { margin: 0; min-height: 0; }
 .control-feedback .notice[data-tone="info"] { color: var(--muted); }
 .control-feedback:not(:has(p:not([hidden]):not(:empty))) { display: none; }
-.control-page .shell:has(.console:not([hidden])) > .control-feedback {
-  display: block;
-  block-size: 2lh;
-  overflow: auto;
+.control-page .shell:has(.console:not([hidden])) > .control-feedback:has(p:not([hidden]):not(:empty)) {
+  padding: 6px 10px;
+  border-inline-start: 3px solid #b78b45;
+  background: #eee5d7;
 }
 .control-page dialog {
   color: inherit;
@@ -767,6 +769,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   border-color: #de7164;
   color: #fffaf6;
 }
+.control-page .stop-control:disabled { opacity: .7; cursor: default; }
+.control-page:has(#controls:not([hidden])) #status[data-state="ready"] { display: none; }
 
 :is(.control-page, .monitor-page, .twin-page) .page-heading h1 {
   font-family: "Barlow Condensed", "Bahnschrift", system-ui, sans-serif;
@@ -856,6 +860,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   font-size: .82rem;
   line-height: 1.12;
 }
+.control-page .button-grid { grid-auto-rows: minmax(min-content, 1fr); }
+.control-page .button-grid button span { overflow-wrap: anywhere; }
+.control-page .mode-buttons button[aria-pressed="true"] strong::before { content: "✓ "; }
+.control-page .mode-buttons button:disabled { opacity: 1; background: #eee6da; border-color: #d7cec0; }
+.control-page .mode-buttons button[aria-current="true"] { border-color: #b48137; box-shadow: inset 0 0 0 1px #b48137; }
+.control-page .stick[aria-disabled="true"] { opacity: .65; }
 
 .control-page .button-grid button[data-active] {
   border-color: #8b5a19;
@@ -883,6 +893,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   gap: 4px 12px;
   background: #eae1d3;
   border-top: 1px solid #d8cfc0;
+  font-size: .85rem;
 }
 
 :is(.control-page, .monitor-page, .twin-page) .connection-strip > span {
@@ -932,3 +943,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   .control-page .button-grid button { gap: 1px; font-size: .72rem; }
   .control-page .button-grid svg { width: 16px; }
 }
+
+.control-page .site-footer,
+.control-page .mode-feedback p,
+.control-page .mode-buttons button span,
+.control-page .stick-legend,
+.control-page .stick-label span,
+.control-page :is(#gyro-status, #gesture-status, #receipt, .control-feedback, .demo-mode-note) {
+  font-size: max(.82rem, 13px);
+}
+
+.control-page #manual-hint { display: block; }

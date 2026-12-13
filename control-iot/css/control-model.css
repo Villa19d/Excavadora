@@ -24,7 +24,7 @@
   padding: 3px 7px;
   border-radius: 5px;
   background: #182c29e8;
-  font-size: .72rem;
+  font-size: .82rem;
   pointer-events: none;
 }
 
@@ -40,7 +40,7 @@
   border-color: #607a70;
   background: #29453a;
   color: #edf2e6;
-  font-size: .74rem;
+  font-size: .82rem;
 }
 
 @media (min-width: 880px) and (min-height: 601px) {
@@ -65,11 +65,11 @@
 
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 1366px) {
   .control-page .console:not(:has(.gesture-card:not([hidden]))) {
-    grid-template-rows: auto minmax(64px, 1fr) auto auto;
+    grid-template-rows: auto minmax(64px, 1fr) min-content min-content;
     grid-template-areas: "toolbar toolbar toolbar" "vehicle model bucket" "vehicle actions bucket" "vehicle demo bucket";
   }
   .control-page .console:has(.gesture-card:not([hidden])) {
-    grid-template-rows: auto minmax(64px, 1fr) auto auto;
+    grid-template-rows: auto minmax(64px, 1fr) min-content min-content;
     grid-template-areas: "toolbar toolbar toolbar" "camera model bucket" "vehicle actions bucket" "vehicle demo bucket";
   }
   .control-model { grid-area: model; }

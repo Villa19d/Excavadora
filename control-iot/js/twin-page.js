@@ -52,11 +52,10 @@ export class TwinPage {
     try {
       const { TwinViewer } = await import('./twin-viewer.js');
       if (this.disposed) return;
-      this.viewer = new TwinViewer($('twin-viewport'), this.motion, s => {
-        $('twin-stats').textContent = `${s.fps} FPS · ${s.triangles.toLocaleString('es-MX')} triángulos`;
-        if (!this.motion.code && this.armed) $('twin-last').textContent = 'Detenido';
-      });
+      this.viewer = new TwinViewer($('twin-viewport'), this.motion);
       this.viewer.onRendered = now => {
+        if (this.lastRenderedCode && !this.motion.code && this.armed) $('twin-last').textContent = 'Detenido';
+        this.lastRenderedCode = this.motion.code;
         if (this.receivedAt != null) {
           $('twin-latency').textContent = `${Math.max(0, now - this.receivedAt).toFixed(1)} ms · local`;
           this.receivedAt = null;
@@ -91,13 +90,18 @@ export class TwinPage {
     if (data.fault) { void this.stop(); this.notice(data.status); return; }
     if (data.status) this.status(data.status);
     if (data.code != null) $('twin-last').textContent = codeNames[data.code];
-    if (data.receivedAt != null) this.receivedAt = data.receivedAt;
+    if (data.receivedAt != null) {
+      this.receivedAt = data.receivedAt;
+      this.viewer?.invalidate();
+    }
   }
   render() {
     const real = this.mode === 'real';
-    $('twin-mode-label').textContent = real ? 'REAL · pose estimada' : 'DEMO · sin hardware';
+    $('twin-mode-label').textContent = real ? 'Vehículo real' : 'Simulación local';
     $('twin-mode-label').dataset.real = String(real);
-    $('twin-pose').textContent = real ? 'Pose desconocida / estimada' : 'Pose simulada';
+    $('twin-pose').textContent = real ? 'Movimiento estimado' : 'Movimiento simulado';
+    $('twin-pose-detail').hidden = !real;
+    document.querySelector('.twin-health').hidden = !real;
     $('twin-unit').textContent = real ? 'Unidad ' + (validUnit ? unit : 'inválida') : 'Unidad de referencia · 20 cm';
     $('twin-arm').disabled = !this.viewer || this.viewer.lost || this.activating || this.stopping || (real && !this.connected);
     $('twin-arm').textContent = this.armed ? 'Desactivar control' : 'Activar control';
@@ -114,8 +118,9 @@ export class TwinPage {
   async changeMode() {
     await this.stop(); this.closeConnections();
     this.mode = $('twin-mode').value; this.motion.known = false;
-    $('twin-api-health').textContent = this.mode === 'demo' ? 'Sin consultar · DEMO' : 'Sin verificar';
-    $('twin-ws-health').textContent = 'Desconectado'; $('twin-rds-health').textContent = 'Sin verificar';
+    $('twin-api-health').textContent = 'En espera';
+    $('twin-ws-health').textContent = 'Sin sesión';
+    $('twin-rds-health').textContent = 'Sin comprobación';
     this.status(this.mode === 'demo' ? 'Simulación local lista' : 'Conecta la unidad y rearma el control'); this.render();
   }
   async activate() {
@@ -270,20 +275,20 @@ export class TwinPage {
       });
       const disconnected = () => {
         if (this.api !== api || this.mode !== 'real') return;
-        this.connected = false; this.sync.disconnect(); $('twin-ws-health').textContent = 'Desconectado · rearme manual';
+        this.connected = false; this.sync.disconnect(); $('twin-ws-health').textContent = 'Interrumpida';
         void this.stop(); this.closeConnections(); this.render();
       };
       api.addEventListener('disconnect', disconnected); observer.addEventListener('disconnect', disconnected);
       await Promise.all([api.open(token, 'iot-control'), observer.open(token, 'iot-monitor')]);
       if (epoch !== this.epoch || this.mode !== 'real') { if (this.api === api) this.closeConnections(); return; }
       this.connected = true; this.intent = 0; this.sync.connect();
-      $('twin-api-health').textContent = 'Catálogo HTTPS disponible'; $('twin-ws-health').textContent = 'Control + monitor conectados';
+      $('twin-api-health').textContent = 'Disponible'; $('twin-ws-health').textContent = 'Conectada';
       const state = await api.get('/vehiculos/' + unit + '/dispositivo');
       if (epoch !== this.epoch) return;
-      this.notice(state.conectado ? 'Placa conectada. Activa el control para enviar órdenes.' : 'Placa sin conexión. La API puede recibir órdenes; el visor mostrará una estimación sin ejecución física confirmada.');
+      this.notice(state.conectado ? 'Vehículo conectado. Activa el control para enviar órdenes.' : 'Vehículo sin conexión. Espera a que se conecte para controlar la excavadora.');
       $('twin-real-dialog').close(); $('twin-token').value = ''; this.render();
       // El estado actual sirve como información, nunca reproduce su último movimiento.
-      void api.get('/salud').then(health => { if (this.api === api) $('twin-rds-health').textContent = health.rds === 'disponible' ? 'Disponible · SELECT 1' : 'Sin verificar'; }).catch(() => {});
+      void api.get('/salud').then(health => { if (this.api === api) $('twin-rds-health').textContent = health.rds === 'disponible' ? 'Disponible' : 'Sin comprobación'; }).catch(() => {});
     } catch (e) {
       if (epoch === this.epoch) { this.closeConnections(); $('twin-connect-error').textContent = e.message; this.notice(e.message); }
     } finally { this.connecting = false; button.disabled = false; this.render(); }

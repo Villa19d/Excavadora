@@ -33,7 +33,7 @@
 }
 .control-page[data-mobile-control] #open-control-options { grid-column: 3; }
 .control-page[data-mobile-control] #stop { grid-column: 4; }
-.control-page[data-mobile-control] .session-end { padding-inline: 8px; font-size: .77rem; }
+.control-page[data-mobile-control] .session-end { padding-inline: 8px; font-size: .82rem; }
 .control-page:not(:has(#controls:not([hidden]))) #open-control-modes,
 .control-page:not(:has(#controls:not([hidden]))) #header-control-status > .toolbar { display: none; }
 .control-page[data-mobile-control]:has(#controls:not([hidden])) .page-heading { display: none; }
@@ -67,27 +67,25 @@
 .control-page[data-mobile-control] .toolbar-top { display: contents; }
 .control-page[data-mobile-control] .toolbar-heading { min-width: 0; }
 .control-page[data-mobile-control] .toolbar-heading h2,
-.control-page[data-mobile-control] .toolbar-tools > label,
-.control-page[data-mobile-control] .mode-buttons button span,
-.control-page[data-mobile-control] #manual-hint { display: none; }
+.control-page[data-mobile-control] .toolbar-tools > label { display: none; }
 .control-page[data-mobile-control] .toolbar-tools { display: block; }
 .control-page[data-mobile-control] #operation-mode {
   width: 100%;
   min-height: 44px;
   padding: 4px 6px;
-  font-size: .78rem;
+  font-size: .82rem;
   text-overflow: ellipsis;
 }
 
-.control-page[data-mobile-control] .toolbar-heading .status { font-size: .72rem; }
+.control-page[data-mobile-control] .toolbar-heading .status { font-size: .82rem; }
 .control-page[data-mobile-control] .mode-feedback { grid-column: 1 / -1; }
-.control-page[data-mobile-control] .mode-feedback:not(:has(#kiwi-status:not(:empty))) { display: none; }
 .mode-menu-items .mode-buttons { grid-auto-flow: row; }
 .control-page[data-mobile-control] .mode-menu-items .mode-buttons button {
   min-height: 44px;
   padding: 4px;
   text-align: center;
 }
+.control-page[data-mobile-control] .mode-menu-items .mode-buttons button span { display: block; }
 
 .control-page[data-mobile-control] .stick-grid { display: contents; }
 .control-page[data-mobile-control] .control-model { grid-area: model; }
@@ -115,7 +113,7 @@
 .control-page[data-mobile-control] .gesture-help {
   position: relative;
   z-index: 1;
-  font-size: .76rem;
+  font-size: .82rem;
 }
 
 .control-page[data-mobile-control] .gesture-instructions {
@@ -161,15 +159,12 @@
   height: 1lh;
   min-height: 0;
   overflow: hidden;
-  font-size: .72rem;
+  font-size: .82rem;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.control-page[data-mobile-control] .connection-strip {
-  padding-block: 2px;
-  font-size: .65rem;
-}
+.control-page[data-mobile-control] .connection-strip { padding-block: 3px; }
 
 .control-page[data-mobile-control] .control-commands {
   grid-area: commands;
@@ -202,7 +197,7 @@
 .control-page[data-mobile-control] .control-commands select {
   min-height: 44px;
   padding: 4px 3px;
-  font-size: .72rem;
+  font-size: .82rem;
 }
 
 .control-options {
@@ -255,11 +250,9 @@
 
 @media (orientation: portrait) and (max-height: 540px) {
   .control-page[data-mobile-control] { --space: 3px; }
-  .control-page[data-mobile-control] .shell:has(#controls:not([hidden])) > .control-feedback { block-size: 1lh; }
   .control-page[data-mobile-control] .connection-strip {
     gap: 2px 4px !important;
     padding-inline: 4px;
-    font-size: .59rem;
   }
   .control-page[data-mobile-control] #controls {
     grid-template-rows: minmax(78px, 1.2fr) minmax(70px, 1fr) auto;
@@ -304,7 +297,6 @@
 
 @media (orientation: landscape) and (max-height: 320px) {
   .control-page[data-mobile-control] { --space: 3px; }
-  .control-page[data-mobile-control] .shell:has(#controls:not([hidden])) > .control-feedback { block-size: 1lh; }
 }
 
 @media (orientation: portrait) and (max-height: 540px), (orientation: landscape) and (max-height: 320px) {

@@ -23,9 +23,9 @@
   <main class="shell">
     <div class="title page-heading">
       <h1>Monitoreo del vehículo</h1>
-      <p class="status" id="status" data-state="pending" aria-live="polite">Cargando…</p>
+      <p class="status" id="status" data-state="pending" aria-live="polite">Preparando el acceso…</p>
     </div>
-    <form class="card login" id="login" method="post" autocomplete="on" hidden>
+    <form class="card login" id="login" method="post" autocomplete="on">
       <input type="hidden" name="username" autocomplete="username" value="Excavadora IoT">
       <div class="login-field">
         <label for="token">Código de acceso</label>
@@ -41,20 +41,21 @@
     </form>
     <div id="monitor" hidden>
       <section class="card monitor-card">
-        <h2>Último movimiento reportado</h2>
+        <h2>Última orden</h2>
         <strong id="last-command">Cargando…</strong>
         <p id="last-detail"></p>
       </section>
       <section class="card monitor-card">
-        <h2>Telemetría de la placa</h2>
+        <h2>Reportes del vehículo</h2>
         <strong id="device-report-status" role="status">Esperando el primer reporte…</strong>
         <p id="device-report-detail" class="muted" hidden></p>
       </section>
       <section class="card monitor-card">
-        <h2>Últimos 10 movimientos individuales</h2>
+        <h2>Últimas 10 órdenes individuales</h2>
+        <p class="muted">Las órdenes quedan guardadas. En Reportes del vehículo puedes consultar la última salida que aplicó la placa.</p>
         <p id="history-status" role="status">Cargando historial…</p>
         <div class="table-scroll"><table>
-          <thead><tr><th scope="col">#</th><th scope="col">Movimiento</th><th scope="col">Fecha</th><th scope="col">Hora</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Orden</th><th scope="col">Fecha</th><th scope="col" title="Hora local de tu navegador cuando el servidor indica la zona">Hora</th></tr></thead>
           <tbody id="movements"></tbody>
         </table></div>
       </section>
@@ -64,15 +65,15 @@
           <label><input id="heartbeat" type="checkbox"> Mostrar mensajes de conexión</label>
         </div>
         <ol id="frames" class="frames"></ol>
-        <p id="empty-frames" class="muted">Esperando actividad de la API o el ESP8266.</p>
+        <p id="empty-frames" class="muted">Esperando mensajes del servidor o del vehículo.</p>
       </section>
     </div>
     <p id="notice" class="notice" aria-live="polite"></p>
   </main>
   <aside class="connection-strip" aria-label="Conectividad">
-    <span title="WebSocket WSS">Enlace <b id="ws-health">Desconectado</b></span>
-    <span title="Disponibilidad HTTPS del contrato OpenAPI">Servidor <b id="api-health">Comprobando</b></span>
-    <span title="Amazon RDS">Base de datos <b id="rds-health">Sin verificar</b></span>
+    <span>Página en vivo <b id="ws-health">Sin sesión</b></span>
+    <span>Servidor <b id="api-health">Comprobando…</b></span>
+    <span>Base de datos <b id="rds-health">Sin comprobación</b></span>
   </aside>
   <footer class="site-footer">
     <span>Proyecto de Rodrigo Del Villar · 2026</span>

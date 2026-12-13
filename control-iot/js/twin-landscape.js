@@ -76,7 +76,7 @@ export function createLandscape(scene) {
     return mesh;
   };
   const grass = plant(grassGeometry(), grassTufts, { side: THREE.DoubleSide });
-  const shrubs = plant(new THREE.IcosahedronGeometry(1, 1), 3 * shrubGroups, { flatShading: true });
+  const shrubs = plant(new THREE.IcosahedronGeometry(1, 0), 3 * shrubGroups, { flatShading: true });
   const trunks = plant(new THREE.CylinderGeometry(.65, 1, 1, 5), treeRows.length, { color: '#624d36' });
   const leaves = plant(new THREE.IcosahedronGeometry(1, 1), 3 * treeRows.length, { flatShading: true });
   const green = ['#426033', '#557a35', '#6f8944', '#758e50', '#3e653a'].map(value => new THREE.Color(value));

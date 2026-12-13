@@ -1,16 +1,34 @@
 import { AccessForm, VehicleApi, vehicleId } from './api.js';
+import { codeNames } from './twin-config.js';
 
-// MySQL puede entregar DATETIME sin zona. En ese caso se conserva su hora literal.
+const dateFormat = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short' });
+const timeFormat = new Intl.DateTimeFormat('es-MX', { timeStyle: 'medium', hourCycle: 'h23' });
+
 function parts(value) {
   if (typeof value !== 'string') return ['—', '—'];
-  const local = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.\d+)?$/.exec(value);
-  if (local) return [local[3] + '/' + local[2] + '/' + local[1], local[4] + ' (BD)'];
+  // El servidor puede entregar una fecha guardada sin información de zona horaria.
+  const unzoned = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.\d+)?$/.exec(value);
+  if (unzoned) return [`${unzoned[3]}/${unzoned[2]}/${unzoned[1]}`, `${unzoned[4]} · zona sin indicar`];
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return ['—', '—'];
-  return [date.toLocaleDateString('es-MX', { timeZone: 'UTC' }),
-    date.toISOString().slice(11, 19) + ' UTC'];
+  return [dateFormat.format(date), timeFormat.format(date)];
 }
 
+function outcome(event) {
+  if (event.salidas_aplicadas_confirmadas) return 'Salida confirmada por la placa';
+  if (event.orden_enviada) return 'Enviada al vehículo';
+  if (event.modo_demo === 'registro' || event.origen === 'Control REST') return 'Práctica sin movimiento físico';
+  return event.tipo === 'demo_movimiento' ? 'Paso sin envío al vehículo' : 'Guardada · sin confirmación del vehículo';
+}
+
+const frameNames = {
+  estado: 'Salida reportada', latido: 'Señal de conexión', ping: 'Comprobación de conexión', pong: 'Respuesta de conexión',
+  orden_recibida: 'Orden recibida por el servidor', orden_sin_envio: 'Orden sin envío al vehículo',
+  demo_iniciada: 'Inicio de demo', demo_finalizada: 'Fin de demo', demo_cancelada: 'Demo cancelada', error: 'Error',
+};
+const directions = {
+  'esp8266 → api': 'Vehículo → servidor', 'api → esp8266': 'Servidor → vehículo', 'Panel → API': 'Panel → servidor',
+};
 const periodic = new Set(['latido', 'ping', 'pong', 'estado']);
 const maxFrames = 40;
 const reportStaleMs = 3000;
@@ -38,7 +56,7 @@ class Monitor {
       clearInterval(this.reportTimer);
       this.renderReport();
       this.status('Sin datos actualizados · conexión interrumpida');
-      document.querySelector('#last-detail').textContent = 'Último valor conocido · WebSocket desconectado';
+      document.querySelector('#last-detail').textContent = 'Última orden conocida · conexión en vivo interrumpida';
     });
     new AccessForm(this.api, 'iot-monitor', document.querySelector('#monitor'), () => this.start());
     document.addEventListener('visibilitychange', () => {
@@ -72,11 +90,11 @@ class Monitor {
     this.reconcile(true);
   }
 
-  last(command, stamp, vehicle) {
+  last(command, stamp, vehicle, detail = 'Guardada · sin confirmación del vehículo') {
     const [date, hour] = parts(stamp);
     document.querySelector('#last-command').textContent = command || 'Sin movimientos';
     document.querySelector('#last-detail').textContent = [vehicle || 'Vehículo ' + vehicleId,
-      command && date, command && hour].filter(Boolean).join(' · ');
+      command && date, command && hour, command && detail].filter(Boolean).join(' · ');
   }
 
   renderReport() {
@@ -88,9 +106,10 @@ class Monitor {
     if (this.reportStatus.textContent !== status) this.reportStatus.textContent = status;
     this.reportDetail.hidden = !report;
     if (report) {
-      const mode = report.modo === 'wifi' ? 'Wi-Fi' : 'Serial';
-      const signal = Number.isInteger(report.rssi_dbm) ? ` · Señal ${report.rssi_dbm} dBm` : '';
-      this.reportDetail.textContent = `${mode} · Última salida ${report.codigo} · hace ${(age / 1000).toFixed(1)} s${signal}`;
+      const mode = report.modo === 'wifi' ? 'Wi-Fi' : 'Conexión por cable';
+      const signal = Number.isInteger(report.rssi_dbm) ? ` · Señal Wi-Fi ${report.rssi_dbm} dBm` : '';
+      const output = report.codigo === 0 ? 'En reposo' : codeNames[report.codigo];
+      this.reportDetail.textContent = `${mode} · Última salida: ${output} · hace ${Math.floor(age / 1000)} s${signal}`;
     }
   }
 
@@ -136,7 +155,7 @@ class Monitor {
           return true;
         }).slice(0, 10);
         this.render();
-        this.status(this.rows.length ? 'Historial confirmado por la API' : 'Sin movimientos guardados');
+        this.status(this.rows.length ? 'Historial actualizado' : 'Sin órdenes guardadas');
       } catch {
         if (this.session === session) this.status('Error al consultar el historial · sin datos actualizados');
       }
@@ -161,7 +180,7 @@ class Monitor {
       if (this.latestEvent == null || stamp >= this.latestEvent) {
         this.latestEvent = stamp;
         this.sequence++;
-        this.last(event.comando, event.marca_temporal, event.estado?.vehiculo);
+        this.last(event.comando, event.marca_temporal, event.estado?.vehiculo, outcome(event));
       }
     }
     const deviceFrame = event.tipo === 'trama_dispositivo' ? event.trama : null;
@@ -213,10 +232,10 @@ class Monitor {
     const summary = document.createElement('summary');
     const payload = document.createElement('pre');
     const frame = event.trama || event;
-    const description = [parts(event.marca_temporal)[1], event.direccion || 'API',
-      frame.tipo === 'estado' && frame.cambio === true ? 'Salida reportada' : frame.tipo,
-      frame.codigo == null ? '' : 'código ' + frame.codigo,
-      Number.isInteger(frame.seq) ? 'secuencia ' + frame.seq : ''].filter(Boolean);
+    const movement = event.tipo === 'movimiento_individual' || event.tipo === 'demo_movimiento';
+    const label = movement ? outcome(event) : frameNames[frame.tipo] || 'Mensaje del vehículo';
+    const command = frame.comando || (frame.codigo === 0 && frame.tipo === 'estado' ? 'En reposo' : codeNames[frame.codigo]);
+    const description = [parts(event.marca_temporal)[1], directions[event.direccion] || 'Servidor', label, command].filter(Boolean);
     summary.textContent = description.join(' · ');
     payload.textContent = JSON.stringify(event, null, 2);
     details.append(summary, payload);
