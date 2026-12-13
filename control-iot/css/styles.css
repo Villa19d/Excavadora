@@ -235,7 +235,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   margin: 0;
 }
 .control-page .status { padding-block: 3px; }
-.excavator-paints { position: absolute; }
 .login-welcome { display: none; }
 .login-welcome:has(.login:not([hidden])) {
   display: grid;
@@ -248,28 +247,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(245px, 32dvh);
+  max-height: min(270px, 34dvh);
+  object-fit: cover;
   overflow: hidden;
   border-radius: 16px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .welcome-excavator .loader-arm { transform-origin: 229px 123px; animation: welcome-lift 4.6s ease-in-out; }
-  .welcome-excavator .loader-bucket { transform-origin: 328px 161px; animation: welcome-tip 4.6s ease-in-out; }
-  .welcome-excavator .digger-arm { transform-origin: 145px 137px; animation: welcome-swing 4.6s ease-in-out; }
-  @keyframes welcome-lift {
-    0%, 100% { transform: rotate(0); }
-    33%, 61% { transform: rotate(-24deg); }
-    48% { transform: rotate(-27deg); }
-  }
-  @keyframes welcome-tip {
-    0%, 100% { transform: rotate(0); }
-    33%, 61% { transform: rotate(14deg); }
-    48% { transform: rotate(30deg); }
-  }
-  @keyframes welcome-swing {
-    0%, 100% { transform: rotate(0); }
-    38%, 68% { transform: rotate(11deg); }
-  }
 }
 @media (min-width: 640px), (orientation: landscape) and (min-width: 540px) {
   .login-welcome:has(.login:not([hidden])) {
@@ -754,7 +735,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 
 /* Paleta de la cabina y del monitor. */
 .control-page,
-.monitor-page {
+.monitor-page,
+.twin-page {
   --green: #252b26;
   --paper: #fffaf0;
   --line: #d8cfc0;
@@ -764,17 +746,17 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   background: #f4efe5;
 }
 
-:is(.control-page, .monitor-page) .header {
+:is(.control-page, .monitor-page, .twin-page) .header {
   background: #151917;
   border-bottom: 1px solid #393d33;
 }
 
-:is(.control-page, .monitor-page) .main-nav a[aria-current] {
+:is(.control-page, .monitor-page, .twin-page) .main-nav a[aria-current] {
   background: #30291d;
   color: #ffca73;
 }
 
-:is(.control-page, .monitor-page) .subtle {
+:is(.control-page, .monitor-page, .twin-page) .subtle {
   background: #2c332e;
   border-color: #53594c;
 }
@@ -785,7 +767,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   color: #fffaf6;
 }
 
-:is(.control-page, .monitor-page) .page-heading h1 {
+:is(.control-page, .monitor-page, .twin-page) .page-heading h1 {
   font-family: "Barlow Condensed", "Bahnschrift", system-ui, sans-serif;
   font-weight: 760;
   letter-spacing: -.035em;
@@ -831,7 +813,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 }
 
 .control-page .console .card,
-.monitor-page .monitor-card {
+.monitor-page .monitor-card,
+.twin-page .card {
   border-radius: 12px;
   box-shadow: 0 4px 12px #221a0c0d;
 }
@@ -841,14 +824,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   border-top-color: #c4b392;
 }
 
-.control-page .stick {
+:is(.control-page, .twin-page) .stick {
   color: #f4efe5;
   border-color: #6e6654;
   background: radial-gradient(circle, #1a201c 24%, #343b33 25% 47%, #444a3e 48% 64%, #262c26 65%);
   box-shadow: inset 0 0 0 4px #14191455, 0 3px 6px #15191721;
 }
 
-.control-page .stick .knob {
+:is(.control-page, .twin-page) .stick .knob {
   background: #272d27;
   border-color: #dba75d;
 }
@@ -892,7 +875,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 .control-page:has(#operation-mode option[value="physical"]:checked) .demo-physical-note,
 .control-page:has(#operation-mode option[value="rest"]:checked) .demo-practice-note { display: inline; }
 
-:is(.control-page, .monitor-page) .connection-strip {
+:is(.control-page, .monitor-page, .twin-page) .connection-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -901,13 +884,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   border-top: 1px solid #d8cfc0;
 }
 
-:is(.control-page, .monitor-page) .connection-strip > span {
+:is(.control-page, .monitor-page, .twin-page) .connection-strip > span {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
 }
 
-:is(.control-page, .monitor-page) .connection-strip > span + span {
+:is(.control-page, .monitor-page, .twin-page) .connection-strip > span + span {
   border-inline-start: 1px solid #c4b8a5;
   padding-inline-start: 8px;
 }
@@ -919,6 +902,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   font-size: clamp(1.15rem, 2.6vw, 1.7rem);
   line-height: 1.22;
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 880px) {
+  .monitor-page #monitor { align-items: stretch; }
+  .monitor-page .monitor-card { margin: 0; }
 }
 
 @media (min-width: 820px) and (min-height: 600px) {
@@ -933,7 +921,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 
 @media (max-width: 600px) {
   .control-page .button-grid button { font-size: .74rem; }
-  :is(.control-page, .monitor-page) .connection-strip > span + span {
+  :is(.control-page, .monitor-page, .twin-page) .connection-strip > span + span {
     border-inline-start: 0;
     padding-inline-start: 0;
   }
