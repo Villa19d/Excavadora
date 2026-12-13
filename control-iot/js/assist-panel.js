@@ -1,5 +1,5 @@
 import { CameraGestureInput, createPalmDetector, executeVoicePlan, validateVoicePlan } from './assist.js';
-import { KiwiListener } from './voice.js';
+import { KiwiListener, requestMicrophone } from './voice.js';
 
 const $ = id => document.getElementById(id);
 const maxVoicePhraseLength = 240;
@@ -24,6 +24,8 @@ export class AssistPanel {
       },
     });
     $('listen-voice').onclick = () => this.toggleListening();
+    $('kiwi-retry').onclick = () => this.toggleListening();
+    $('kiwi-dismiss').onclick = () => this.dismissVoiceIssue();
     $('start-camera').onclick = () => {
       if (this.camera.stream || this.cameraRequest) {
         this.show('Cámara apagada.');
@@ -37,6 +39,7 @@ export class AssistPanel {
   show(message) { this.drive.show(message); }
 
   get cameraActive() { return Boolean(this.camera.stream || this.cameraRequest); }
+  get startingMicrophone() { return Boolean(this.listener && !this.micReady); }
 
   render() {
     const cameraActive = this.cameraActive;
@@ -81,12 +84,22 @@ export class AssistPanel {
 
   micStatus() {
     const status = $('kiwi-status');
+    const warning = $('kiwi-warning');
     const message = this.running ? 'Procesando tu orden…'
-      : this.listener ? (this.listener.waiting ? 'Te escucho…' : this.micReady ? 'Kiwi activo' : 'Preparando micrófono…') : '';
+      : this.voiceIssue ? 'Micrófono inactivo'
+        : this.startingMicrophone ? 'Preparando micrófono…'
+          : this.listener?.listening ? (this.listener.waiting ? 'Te escucho…' : 'Kiwi activo')
+            : this.listener ? 'Reanudando micrófono…' : '';
     if (status.textContent !== message) status.textContent = message;
+    const issue = this.voiceIssue || '';
+    if (warning.textContent !== issue) warning.textContent = issue;
+    $('kiwi-recovery').hidden = !issue;
+    const retry = $('kiwi-retry');
+    retry.hidden = !issue || !(window.SpeechRecognition || window.webkitSpeechRecognition);
+    retry.disabled = !issue || !this.drive.canUseAssist();
   }
 
-  toggleListening() {
+  async toggleListening() {
     if (this.listener || this.running) {
       this.show('Kiwi desactivado.');
       void this.drive.stop();
@@ -94,13 +107,16 @@ export class AssistPanel {
     }
     if (!this.drive.canUseAssist() || this.cameraActive) return;
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Speech) return this.show('Este navegador no ofrece reconocimiento de voz.');
+    if (!Speech) return this.voiceFailed('Este navegador no ofrece reconocimiento de voz.');
     this.show('');
+    $('kiwi-result').textContent = '';
+    this.voiceIssue = '';
     this.micReady = false;
     const listener = this.listener = new KiwiListener({
       Speech,
-      onStatus: () => { this.micReady = true; this.micStatus(); },
+      onStatus: () => { if (listener.listening) this.micReady = true; this.micStatus(); },
       onCommand: phrase => {
+        if (document.hasFocus?.() === false) return;
         if (!this.running && !this.drive.canUseAssist()) {
           this.show('Suelta el control manual o termina la demo antes de usar Kiwi.');
           return;
@@ -108,20 +124,35 @@ export class AssistPanel {
         void this.execute(phrase);
       },
       onStop: () => { this.show('Control por voz detenido.'); void this.drive.stop(); },
-      onError: message => {
-        this.listener = null;
-        this.micStatus();
-        this.show(message);
-        this.render();
-      },
+      onError: message => this.voiceFailed(message),
     });
-    listener.start();
+    this.render();
+    try {
+      const permission = requestMicrophone();
+      if (permission) await permission;
+      if (this.listener === listener) listener.start();
+    } catch (error) {
+      if (this.listener === listener) this.voiceFailed(error.message);
+    }
+  }
+
+  voiceFailed(message) {
+    if (this.running) void this.drive.stop();
+    else this.stopListening();
+    this.voiceIssue = message;
+    this.render();
+  }
+
+  dismissVoiceIssue() {
+    if (!this.voiceIssue) return;
+    this.voiceIssue = '';
     this.render();
   }
 
   stopListening() {
     const listener = this.listener;
     this.listener = null;
+    this.micReady = false;
     listener?.stop();
     this.micStatus();
   }
@@ -167,7 +198,7 @@ export class AssistPanel {
       });
       if (this.running === run) $('kiwi-result').textContent = `Orden completada. Envíos a la placa: ${sent} de ${total}.`;
     } catch (error) {
-      if (this.running === run) this.show(error.message);
+      if (this.running === run) $('kiwi-result').textContent = error.message;
     } finally {
       if (this.running === run) {
         this.drive.reflectAssistMovement(0);
@@ -184,6 +215,7 @@ export class AssistPanel {
   async startCamera() {
     if (!this.drive.canUseAssist() || this.cameraActive || this.listener || this.running) return;
     if (!navigator.mediaDevices?.getUserMedia) return this.show('La cámara requiere HTTPS o localhost.');
+    this.voiceIssue = '';
     const request = this.cameraRequest = new AbortController();
     this.render();
     this.show('Cargando el detector de manos…');
@@ -215,6 +247,7 @@ export class AssistPanel {
   cancel() {
     this.running?.abort();
     this.running = null;
+    this.voiceIssue = '';
     this.stopListening();
     $('kiwi-result').textContent = '';
     this.cameraRequest?.abort();

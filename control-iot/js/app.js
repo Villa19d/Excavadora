@@ -55,6 +55,12 @@ class DrivePage {
     this.assist = new AssistPanel(this, actions, () => this.renderControlMethod());
     this.gyro = new ControlTilt(this);
     $('arm').onclick = () => {
+      this.assist.dismissVoiceIssue();
+      this.gyro.showWarning('');
+      if (this.assist.listener) {
+        this.assist.stopListening();
+        this.assist.render();
+      }
       if (this.controller.snapshot().armed) void this.stop();
       else this.activate();
     };
@@ -303,7 +309,8 @@ class DrivePage {
     this.gyro.render();
     for (const [id, description] of [['start-camera', 'Gestos con la mano'], ['listen-voice', 'Di una orden en voz alta'], ['start-gyro', 'Inclina el teléfono']]) {
       const button = $(id);
-      const text = id === 'start-gyro' && !this.gyro.supported ? 'Sensor de inclinación no disponible'
+      const text = id === 'start-gyro' && this.gyro.requiresPhone ? 'Requiere un celular o tableta'
+        : id === 'start-gyro' && !this.gyro.supported ? 'Sensor de inclinación no disponible'
         : button.disabled ? (this.practice.enabled ? 'Disponible en Vehículo real'
         : switching ? 'Espera a que termine la operación' : 'Pausa el método activo para cambiar') : description;
       const label = button.querySelector('span');
@@ -315,7 +322,7 @@ class DrivePage {
   renderControlMethod() {
     const mode = this.assist.cameraActive ? 'camera'
       : this.assist.listener || this.assist.running ? 'voice'
-        : this.gyro.active ? 'tilt' : '';
+        : this.gyro.active ? 'tilt' : this.assist.voiceIssue ? 'voice' : '';
     if (mode && document.body.dataset.assistMode !== mode) {
       document.body.dataset.assistMode = mode;
       document.querySelector('.shell').scrollTop = 0;
@@ -576,7 +583,8 @@ class DrivePage {
         this.assist.camera.pauseTracking('Control en pausa. Regresa al panel y centra la mano.');
         return;
       }
-      if (this.controller.snapshot().armed || this.execution || this.startingDemo || this.assist.running || this.assist.listener) void this.stop();
+      if (this.controller.snapshot().armed || this.execution || this.startingDemo || this.assist.running ||
+          (this.assist.listener && !this.assist.startingMicrophone)) void this.stop();
     });
     window.addEventListener('pagehide', () => {
       this.pageClosed = true;

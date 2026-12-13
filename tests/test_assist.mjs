@@ -257,6 +257,47 @@ test('el micrófono se rearma cuando el navegador termina un ciclo de escucha', 
   }
 });
 
+test('Kiwi conserva el aviso tras un fallo del navegador y permite reintentar', async t => {
+  const elements = new Map();
+  const { Speech, sessions } = mockSpeech();
+  const originalWindow = globalThis.window;
+  const originalDocument = globalThis.document;
+  t.after(() => {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  });
+  globalThis.window = { SpeechRecognition: Speech };
+  globalThis.document = {
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { setAttribute() {} });
+      return elements.get(id);
+    },
+  };
+  const panel = new AssistPanel({
+    hasControlConnection: () => true,
+    canUseAssist: () => true,
+    show() {},
+    stop: () => assert.fail('No había un movimiento por detener'),
+  });
+  try {
+    await panel.toggleListening();
+    sessions[0].onerror({ error: 'not-allowed' });
+    assert.equal(panel.listener, null);
+    assert.equal(elements.get('kiwi-status').textContent, 'Micrófono inactivo');
+    assert.match(elements.get('kiwi-warning').textContent, /bloqueó el micrófono/);
+    assert.equal(elements.get('kiwi-recovery').hidden, false);
+
+    await elements.get('kiwi-retry').onclick();
+    assert.equal(elements.get('kiwi-status').textContent, 'Kiwi activo');
+    assert.equal(elements.get('kiwi-warning').textContent, '');
+    assert.equal(elements.get('kiwi-recovery').hidden, true);
+  } finally {
+    panel.stopListening();
+  }
+});
+
 test('Kiwi ejecuta desde el panel y Parar descarta respuestas tardías', async () => {
   const elements = new Map();
   const originalDocument = globalThis.document;
@@ -335,9 +376,9 @@ test('Kiwi ejecuta desde el panel y Parar descarta respuestas tardías', async (
 test('Kiwi exige un plan válido de IA para saludar y avanzar', async () => {
   const previousDocument = globalThis.document;
   const button = { setAttribute() {} };
-  globalThis.document = { getElementById: () => button };
+  const result = {};
+  globalThis.document = { getElementById: id => id === 'kiwi-result' ? result : button };
   const requested = [];
-  const messages = [];
   const failure = 'El proveedor de IA no pudo generar el plan.';
   let invalidPlan = false;
   const drive = {
@@ -353,19 +394,19 @@ test('Kiwi exige un plan válido de IA para saludar y avanzar', async () => {
       },
     },
     send: () => assert.fail('Kiwi envió una orden sin plan válido.'),
-    show: message => messages.push(message),
+    show() {},
     reflectAssistMovement() {},
     release() {},
   };
   try {
     const panel = new AssistPanel(drive);
     await panel.execute('saluda');
-    assert.equal(messages.at(-1), failure);
+    assert.equal(result.textContent, failure);
     await panel.execute('avanza hacia adelante');
-    assert.equal(messages.at(-1), failure);
+    assert.equal(result.textContent, failure);
     invalidPlan = true;
     await panel.execute('avanza hacia adelante');
-    assert.equal(messages.at(-1), 'El plan contiene un movimiento o duración fuera del contrato.');
+    assert.equal(result.textContent, 'El plan contiene un movimiento o duración fuera del contrato.');
     assert.deepEqual(requested, ['saluda', 'avanza hacia adelante', 'avanza hacia adelante']);
   } finally {
     if (previousDocument === undefined) delete globalThis.document;

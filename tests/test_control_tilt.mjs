@@ -7,7 +7,7 @@ class Button extends EventTarget {
   setAttribute(name, value) { this.attributes.set(name, value); }
 }
 
-function setup() {
+function setup(navigator = { userAgent: 'Mozilla/5.0 (Linux; Android 14)' }) {
   const buttons = new Map();
   const actions = [];
   globalThis.document = {
@@ -17,7 +17,7 @@ function setup() {
       return buttons.get(id);
     },
   };
-  globalThis.window = Object.assign(new EventTarget(), { isSecureContext: true, DeviceOrientationEvent: class {} });
+  globalThis.window = Object.assign(new EventTarget(), { isSecureContext: true, DeviceOrientationEvent: class {}, navigator });
   globalThis.screen = { orientation: { angle: 0 } };
   const drive = {
     hasControlConnection: () => true,
@@ -82,7 +82,7 @@ test('cambiar entre carro y pala libera la orden y exige volver al centro', asyn
 });
 
 test('usa los ejes de la pantalla en horizontal y se detiene si cambia de orientación', async () => {
-  const { tilt, actions, drive, sample } = setup();
+  const { tilt, actions, buttons, sample } = setup();
   screen.orientation.angle = 90;
   await tilt.toggle();
   sample();
@@ -91,11 +91,11 @@ test('usa los ejes de la pantalla en horizontal y se detiene si cambia de orient
   screen.orientation.angle = 0;
   sample();
   assert.deepEqual(actions, [2, 13, 'parar']);
-  assert.match(drive.message, /Cambió la orientación/);
+  assert.match(buttons.get('tilt-warning').textContent, /Cambió la orientación/);
 });
 
 test('detiene tras perder lecturas y no usa una lectura tardía para reanudar', async () => {
-  const { tilt, actions, drive, sample } = setup();
+  const { tilt, actions, buttons, sample } = setup();
   await tilt.toggle();
   sample();
   sample(40, 0);
@@ -103,7 +103,7 @@ test('detiene tras perder lecturas y no usa una lectura tardía para reanudar', 
   sample(55, 16);
   sample(55, -16);
   assert.deepEqual(actions, [2, 'parar']);
-  assert.match(drive.message, /perdió la lectura/);
+  assert.match(buttons.get('tilt-warning').textContent, /perdió la lectura/);
 });
 
 test('desactiva el giroscopio si el controlador se desarma', async () => {
@@ -117,10 +117,33 @@ test('desactiva el giroscopio si el controlador se desarma', async () => {
 });
 
 test('solicita permiso desde la activación y respeta si se deniega', async () => {
-  const { tilt, drive, actions } = setup();
+  const { tilt, buttons, actions } = setup();
   window.DeviceOrientationEvent.requestPermission = async () => 'denied';
   await tilt.toggle();
   assert.equal(tilt.active, false);
   assert.deepEqual(actions, []);
-  assert.match(drive.message, /Permite el acceso/);
+  assert.match(buttons.get('tilt-warning').textContent, /Permite el acceso/);
+});
+
+test('una computadora con API de orientación muestra el aviso sin activar el control', async () => {
+  const { tilt, actions, buttons, sample } = setup({ userAgent: 'Mozilla/5.0 (Windows NT 10.0)', maxTouchPoints: 10 });
+  window.DeviceOrientationEvent.requestPermission = () => assert.fail('No debe pedir permiso en computadora');
+  assert.equal(buttons.get('start-gyro').disabled, false);
+  await tilt.toggle();
+  await tilt.toggle();
+  sample(40, 15);
+  assert.equal(tilt.active, false);
+  assert.equal(buttons.get('start-gyro').attributes.get('aria-pressed'), 'false');
+  assert.equal(buttons.get('tilt-warning').hidden, false);
+  assert.match(buttons.get('tilt-warning').textContent, /celular o tableta/);
+  assert.deepEqual(actions, []);
+});
+
+test('un iPad identificado como Mac conserva el control por inclinación', async () => {
+  const { tilt, actions, sample } = setup({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 5 });
+  await tilt.toggle();
+  sample();
+  sample(40, 0);
+  assert.equal(tilt.active, true);
+  assert.deepEqual(actions, [2]);
 });

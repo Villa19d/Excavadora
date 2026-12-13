@@ -4,6 +4,13 @@ import { codeNames } from './twin-config.js';
 const neutralDegrees = 10;
 const firstReadingTimeout = 2000;
 const readingTimeout = 500;
+export const handheldTiltMessage = 'La inclinación requiere un celular o tableta con sensor de movimiento. En computadora usa los joysticks o el teclado.';
+
+export function isHandheldDevice(browser = window) {
+  const { userAgent = '', userAgentData, platform, maxTouchPoints = 0 } = browser.navigator || {};
+  return Boolean(userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(userAgent) ||
+    (platform === 'MacIntel' && maxTouchPoints > 1));
+}
 
 export class ControlTilt {
   constructor(drive) {
@@ -11,6 +18,7 @@ export class ControlTilt {
     this.toggleButton = document.getElementById('start-gyro');
     this.holdButton = document.getElementById('gyro-bucket');
     this.status = document.getElementById('gyro-status');
+    this.warning = document.getElementById('tilt-warning');
     this.session = null;
     this.toggleButton.onclick = () => void this.toggle();
     this.holdButton.addEventListener('pointerdown', event => {
@@ -36,14 +44,15 @@ export class ControlTilt {
   }
 
   get active() { return this.session !== null; }
+  get requiresPhone() { return !isHandheldDevice(); }
 
   get supported() { return Boolean(window.isSecureContext && window.DeviceOrientationEvent); }
 
   render() {
     const session = this.session;
-    const available = this.supported && this.drive.canUseAssist('gyro') && !this.drive.assist.cameraActive && !this.drive.assist.listener;
+    const available = !this.requiresPhone && this.supported && this.drive.canUseAssist('gyro') && !this.drive.assist.cameraActive && !this.drive.assist.listener;
     this.toggleButton.hidden = !this.drive.hasControlConnection();
-    this.toggleButton.disabled = !session && !available;
+    this.toggleButton.disabled = !this.requiresPhone && !session && !available;
     this.toggleButton.setAttribute('aria-pressed', String(Boolean(session)));
     this.holdButton.hidden = !session?.listening;
     this.holdButton.setAttribute('aria-pressed', String(session?.held != null));
@@ -58,6 +67,11 @@ export class ControlTilt {
   async toggle() {
     if (this.session) { void this.drive.stop(); return; }
     if (this.toggleButton.disabled || this.toggleButton.hidden) return;
+    if (this.requiresPhone) {
+      this.showWarning(handheldTiltMessage);
+      return;
+    }
+    this.showWarning('');
     const session = this.session = { listening: false, center: null, needsCenter: true, held: null, code: 0 };
     this.drive.render();
     try {
@@ -76,7 +90,7 @@ export class ControlTilt {
       if (this.session !== session) return;
       this.cancel();
       this.drive.render();
-      this.drive.show(error.message);
+      this.showWarning(error.message);
     }
   }
 
@@ -108,7 +122,7 @@ export class ControlTilt {
     const center = session.center ??= { beta, gamma, angle };
     if (angle !== center.angle) {
       void this.drive.stop();
-      this.drive.show('Cambió la orientación del teléfono. Activa el giroscopio de nuevo.');
+      this.showWarning('Cambió la orientación del teléfono. Activa el giroscopio de nuevo.');
       return;
     }
     session.deadline = performance.now() + readingTimeout;
@@ -149,14 +163,20 @@ export class ControlTilt {
     }
     if (performance.now() < session.deadline) return false;
     void this.drive.stop();
-    this.drive.show(session.center ? 'Se perdió la lectura de movimiento. Activa el giroscopio de nuevo.' :
-      'El navegador no está recibiendo datos de movimiento.');
+    this.showWarning(session.center ? 'Se perdió la lectura de movimiento. Activa el giroscopio de nuevo.' :
+      'El navegador no está recibiendo datos de movimiento. Revisa los permisos del sensor.');
     return true;
+  }
+
+  showWarning(message) {
+    if (this.warning.textContent !== message) this.warning.textContent = message;
+    this.warning.hidden = !message;
   }
 
   cancel() {
     const held = this.session?.held;
     this.session = null;
+    this.showWarning('');
     if (Number.isInteger(held) && this.holdButton.hasPointerCapture(held)) this.holdButton.releasePointerCapture(held);
   }
 }

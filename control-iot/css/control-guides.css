@@ -33,6 +33,11 @@
 .assist-guide-state:empty { display: none; }
 .assist-guide-result { color: #564024; font-weight: 650; }
 .assist-guide-result:empty { display: none; }
+.method-warning { color: #793322; font-weight: 650; }
+.method-warning:empty { display: none; }
+.control-page .mode-feedback .method-warning { color: #793322; }
+.assist-recovery { display: flex; flex-wrap: wrap; gap: 6px; }
+.assist-recovery button { min-height: 44px; padding: 4px 8px; font-size: inherit; }
 .assist-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .tilt-guide-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .assist-guide-tile {

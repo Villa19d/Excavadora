@@ -91,6 +91,11 @@
           <li class="assist-stop-phrase"><q>Kiwi, para</q></li>
         </ul>
         <p id="kiwi-result" class="assist-guide-result" role="status"></p>
+        <p id="kiwi-warning" class="method-warning" role="alert"></p>
+        <div id="kiwi-recovery" class="assist-recovery" hidden>
+          <button id="kiwi-retry" type="button">Reintentar micrófono</button>
+          <button id="kiwi-dismiss" type="button">Cerrar guía</button>
+        </div>
       </section>
       <section id="tilt-guide" class="assist-guide" aria-labelledby="tilt-guide-title">
         <div class="assist-guide-header">
@@ -129,10 +134,11 @@
           <button id="arm" type="button" aria-current="true" aria-pressed="false" aria-describedby="manual-hint"><strong>Manual</strong><span>Joysticks y teclado</span></button>
           <button id="start-camera" type="button" aria-pressed="false" aria-controls="camera-guide" disabled><strong>Cámara</strong><span>Gestos con la mano</span></button>
           <button id="listen-voice" type="button" aria-pressed="false" aria-controls="voice-guide" disabled><strong>Voz · Kiwi</strong><span>Di una orden en voz alta</span></button>
-          <button id="start-gyro" type="button" aria-pressed="false" aria-controls="tilt-guide" disabled><strong>Inclinación</strong><span>Inclina el teléfono</span></button>
+          <button id="start-gyro" type="button" aria-pressed="false" aria-controls="tilt-guide tilt-warning" disabled><strong>Inclinación</strong><span>Inclina el teléfono</span></button>
         </div>
         <div class="mode-feedback">
           <p id="manual-hint" role="status">Activa Manual para usar los joysticks.</p>
+          <p id="tilt-warning" class="method-warning" role="alert" hidden></p>
         </div>
       </section>
       <div class="stick-grid">
