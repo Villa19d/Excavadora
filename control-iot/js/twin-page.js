@@ -27,7 +27,10 @@ export class TwinPage {
     $('twin-real-form').onsubmit = e => { e.preventDefault(); void this.connect(); };
     $('twin-cancel-real').onclick = () => { void this.stop(); this.closeConnections(); $('twin-real-dialog').close(); };
     $('twin-real-dialog').addEventListener('cancel', () => { void this.stop(); this.closeConnections(); });
-    $('twin-reset-view').onclick = () => this.viewer?.view('perspective');
+    $('twin-reset-view').onclick = () => {
+      $('twin-view').value = 'perspective';
+      this.viewer?.view('perspective');
+    };
     $('twin-view').onchange = () => this.viewer?.view($('twin-view').value);
     $('twin-fullscreen').onclick = async () => {
       try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.querySelector('.twin-stage').requestFullscreen(); }

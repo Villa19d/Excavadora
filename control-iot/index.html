@@ -11,9 +11,11 @@
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/control-model.css">
   <link rel="stylesheet" href="./css/control-mobile.css">
+  <link rel="stylesheet" href="./css/recorrido.css">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script>
   <script src="./js/drive-controller.js" defer></script>
   <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/recorrido.js"></script>
 </head>
 <body class="control-page">
   <header class="header">
@@ -182,6 +184,20 @@
       <p id="notice" class="notice" aria-live="polite"></p>
     </div>
   </main>
+  <section id="recorrido" class="field-tour" aria-labelledby="field-title">
+    <div class="field-stage">
+      <div class="field-visual" aria-hidden="true">
+        <img src="./assets/recorrido-970.webp" alt="" width="1024" height="504" loading="lazy">
+        <video muted playsinline preload="none" data-src="./assets/recorrido-970.webm"></video>
+      </div>
+      <div class="field-copy">
+        <h2 id="field-title">A pie <br>de obra<span aria-hidden="true">.</span></h2>
+        <p>Conduce la 970 por el camino de tierra y prueba la pala en el simulador.</p>
+        <a href="./gemelo.html">Probar el gemelo 3D <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="field-meter" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
   <aside class="connection-strip" aria-label="Conectividad">
     <span title="WebSocket WSS">Enlace <b id="ws-health">Desconectado</b></span>
     <span title="Disponibilidad HTTPS del contrato OpenAPI">Servidor <b id="api-health">Comprobando</b></span>

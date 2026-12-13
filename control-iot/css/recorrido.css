@@ -1,0 +1,106 @@
+.field-tour { display: none; }
+
+/* El recorrido solo forma parte de la portada de acceso. */
+.control-page:has(#login:not([hidden])) {
+  display: block;
+  height: auto;
+  min-height: 100svh;
+  overflow: visible;
+}
+.control-page .shell:has(#login:not([hidden])) {
+  align-content: center;
+  min-height: min(66svh, 550px);
+  padding-block: clamp(12px, 3.2vw, 46px);
+  overflow: visible;
+}
+.control-page:has(#login:not([hidden])) .field-tour {
+  display: block;
+  width: min(1160px, calc(100% - 2 * var(--gutter)));
+  margin: 0 auto;
+}
+.field-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: end;
+  min-height: clamp(330px, 46vw, 510px);
+  color: #fff9ef;
+  background: #1a211b;
+  border-radius: 16px;
+}
+.field-visual { position: absolute; z-index: -1; inset: 0 0 0 16%; }
+.field-visual :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.field-visual video { visibility: hidden; }
+.field-stage[data-frame-ready] video { visibility: visible; }
+.field-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #1a211b 0%, #1a211bf0 10%, #1a211b60 35%, transparent 56%);
+}
+.field-copy {
+  max-width: 42%;
+  padding: clamp(24px, 4.5vw, 68px);
+}
+.field-copy h2 {
+  font: 760 clamp(3.3rem, 6.6vw, 6.2rem)/.88 "Barlow Condensed", Bahnschrift, system-ui, sans-serif;
+  letter-spacing: -.055em;
+}
+.field-copy h2 span { color: #f6a529; }
+.field-copy p { max-width: 29ch; margin: 18px 0 20px; color: #efeada; }
+.field-copy a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 7px;
+  background: #ffbb50;
+  color: #201a0e;
+  font-weight: 700;
+}
+.field-copy a:is(:hover, :focus-visible) { background: #ffd18b; }
+.field-meter {
+  display: none;
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #fff3;
+}
+.field-meter i {
+  display: block;
+  height: 100%;
+  background: #f6a529;
+  transform: scaleX(var(--travel, 0));
+  transform-origin: left;
+}
+.control-page:has(#login:not([hidden])) .connection-strip { margin-top: 16px; }
+
+@media (prefers-reduced-motion: no-preference) and (min-height: 500px) {
+  .field-tour[data-motion] { padding-bottom: min(30svh, 230px); }
+  .field-tour[data-motion] .field-stage {
+    position: sticky;
+    top: max(10px, calc(100svh - clamp(330px, 46vw, 510px) - 70px));
+  }
+  .field-stage[data-frame-ready] .field-meter { display: block; }
+}
+@media (max-width: 650px) {
+  .field-stage { min-height: 0; }
+  .field-visual { position: relative; inset: auto; aspect-ratio: 1024 / 504; }
+  .field-visual::after { background: linear-gradient(0deg, #1a211b, transparent 18%); }
+  .field-copy { max-width: none; padding: 6px 22px 24px; }
+  .field-copy h2 { font-size: clamp(2.25rem, 10vw, 3.8rem); }
+  .field-copy h2 br { display: none; }
+  .field-copy p { max-width: 38ch; margin: 12px 0 16px; }
+}
+@media (max-height: 490px) {
+  .control-page .shell:has(#login:not([hidden])) { padding-block: 8px; }
+}
