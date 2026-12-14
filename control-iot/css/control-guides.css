@@ -5,7 +5,6 @@
 .control-page[data-assist-mode="camera"] #camera-guide,
 .control-page[data-assist-mode="voice"] #voice-guide,
 .control-page[data-assist-mode="tilt"] #tilt-guide { display: grid; }
-.control-page[data-assist-mode] .console { min-block-size: min-content; }
 .twin-assist-guide { display: grid; margin-block-end: 14px; }
 
 .assist-guide {

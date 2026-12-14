@@ -285,6 +285,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
   min-height: 0;
   padding: clamp(5px, 1.3dvh, 12px);
 }
+.control-page .console .control-commands > .card { min-block-size: min-content; }
 .control-page .toolbar { grid-area: toolbar; display: grid; gap: 7px; }
 .toolbar-top, .toolbar-heading, .toolbar-tools {
   display: flex;
@@ -323,7 +324,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 .mode-feedback p { margin: 0; color: var(--muted); font-size: .78rem; }
 .mode-feedback p:empty { display: none; }
 .control-page .stick-grid { grid-area: sticks; }
-.control-page .actions { grid-area: actions; display: grid; gap: 5px; align-content: start; min-block-size: min-content; }
+.control-page .actions { grid-area: actions; display: grid; gap: 5px; align-content: start; }
 .control-page .demo { grid-area: demo; gap: 5px 8px; }
 .control-page .stick-grid { gap: var(--space); min-height: 0; }
 .control-page .stick-card {
@@ -580,7 +581,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 .connection-strip b[data-state="ready"]::before { content: "✓ "; }
 .connection-strip b[data-state="offline"]::before { content: "× "; }
 
-/* El espacio de conducción se reparte desde el viewport, sin mínimos que lo desborden. */
+/* La consola puede desplazarse cuando las tarjetas no caben en el área visible. */
 .control-page .shell:has(.console:not([hidden])) {
   display: flex;
   flex-direction: column;
@@ -588,7 +589,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; }
 .control-page .shell > .page-heading { flex: none; }
 .control-page .console {
   flex: 1;
-  min-height: 0;
+  min-block-size: min-content;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 .control-page .console:has(.gesture-card:not([hidden])) {
