@@ -50,7 +50,7 @@ export class ControlTilt {
 
   render() {
     const session = this.session;
-    const available = !this.requiresPhone && this.supported && this.drive.canUseAssist('gyro') && !this.drive.assist.cameraActive && !this.drive.assist.listener;
+    const available = !this.requiresPhone && this.supported && this.drive.canUseAssist('gyro', true) && !this.drive.assist.cameraActive && !this.drive.assist.listener;
     this.toggleButton.hidden = !this.drive.hasControlConnection();
     this.toggleButton.disabled = !this.requiresPhone && !session && !available;
     this.toggleButton.setAttribute('aria-pressed', String(Boolean(session)));
@@ -64,7 +64,7 @@ export class ControlTilt {
     if (this.status.textContent !== message) this.status.textContent = message;
   }
 
-  async toggle() {
+  async toggle(permissionGranted = false) {
     if (this.session) { void this.drive.stop(); return; }
     if (this.toggleButton.disabled || this.toggleButton.hidden) return;
     if (this.requiresPhone) {
@@ -76,7 +76,7 @@ export class ControlTilt {
     this.drive.render();
     try {
       const orientation = window.DeviceOrientationEvent;
-      if (typeof orientation.requestPermission === 'function' && await orientation.requestPermission() !== 'granted') {
+      if (!permissionGranted && typeof orientation.requestPermission === 'function' && await orientation.requestPermission() !== 'granted') {
         throw new Error('Permite el acceso a los sensores de movimiento.');
       }
       if (this.session !== session) return;

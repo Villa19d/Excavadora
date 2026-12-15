@@ -1,5 +1,5 @@
 /* Conserva la interfaz instalable. Peticiones a la API y el token quedan fuera de la caché. */
-const cacheName = 'excavadora-shell-v64-funciones';
+const cacheName = 'excavadora-shell-v65-cambio-modo';
 const paths = ['./gemelo.html', './css/twin.css', './js/twin-config.js', './js/twin-model.js', './js/twin-motion.js', './js/twin-sync.js', './js/twin-viewer.js', './js/twin-page.js', './js/twin-entry.js', './vendor/three/three.module.min.js', './vendor/three/three.core.min.js', './vendor/three/OrbitControls.js', './', './index.html', './monitor.html', './manifest.webmanifest', './config.js', './css/styles.css',
   './css/control-model.css', './css/control-mobile.css', './js/twin-landscape.js', './js/api.js', './js/connectivity.js', './js/database-status.js', './js/practice-control.js', './js/joystick.js', './js/app.js', './js/monitor.js', './js/assist.js', './js/assist-panel.js',
   './iniciar-sesion.html', './js/iniciar-sesion.js', './css/administracion.css', './js/control-tilt.js',

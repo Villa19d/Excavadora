@@ -54,6 +54,14 @@ class DrivePage {
     ];
     this.assist = new AssistPanel(this, actions, () => this.renderControlMethod());
     this.gyro = new ControlTilt(this);
+    document.querySelector('.mode-buttons').addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || button.disabled || button.id === 'arm' || !this.canLeaveManual()) return;
+      if (button.id === 'start-gyro' && this.gyro.requiresPhone) return;
+      event.stopPropagation();
+      $('control-modes').hidePopover?.();
+      void this.switchFromManual(button.id);
+    }, true);
     $('arm').onclick = () => {
       this.assist.dismissVoiceIssue();
       this.gyro.showWarning('');
@@ -361,9 +369,34 @@ class DrivePage {
     return Boolean(this.commands && this.api.socket?.readyState === WebSocket.OPEN);
   }
 
-  canUseAssist(source) {
+  canLeaveManual() {
+    const state = this.controller.snapshot();
+    return state.armed && !this.assist.cameraActive && !this.gyro.active &&
+      !state.active && !state.pending && !state.heldCode && !state.pulse && !state.stopFailed;
+  }
+
+  async switchFromManual(id) {
+    const stopped = this.stop();
+    const revision = this.revision;
+    // iOS requiere solicitar el sensor durante el toque, antes de esperar la liberación.
+    const permission = id === 'start-gyro' && window.DeviceOrientationEvent?.requestPermission;
+    try {
+      const granted = !permission || await window.DeviceOrientationEvent.requestPermission() === 'granted';
+      const released = await stopped;
+      if (revision !== this.revision || !released || !this.canUseAssist()) return;
+      if (!granted) return this.gyro.showWarning('Permite el acceso a los sensores de movimiento.');
+      if (id === 'start-gyro') await this.gyro.toggle(true);
+      else if (id === 'start-camera') await this.assist.startCamera();
+      else if (id === 'listen-voice') await this.assist.toggleListening();
+    } catch (error) {
+      if (revision === this.revision) this.show(error.message);
+    }
+  }
+
+  canUseAssist(source, allowManualSwitch = false) {
     return !this.practice.enabled && this.hasControlConnection() && !this.busy && !this.stopping && !this.execution &&
-      (!this.gyro.active || source === 'gyro') && !this.controller.snapshot().armed && !document.hidden;
+      (!this.gyro.active || source === 'gyro') && !document.hidden &&
+      (!this.controller.snapshot().armed || (allowManualSwitch && this.canLeaveManual()));
   }
 
   press(code, source, options) {
@@ -459,6 +492,7 @@ class DrivePage {
     this.execution = null;
     const idle = this.controller.halt();
     this.resetSticks();
+    let released = true;
     try {
       const jobs = [];
       if (this.practice.enabled) {
@@ -469,10 +503,17 @@ class DrivePage {
       }
       for (const result of await Promise.all(jobs)) {
         if (result.orden_enviada) this.show('Parada enviada al vehículo.', 'info');
-        else if (result.salidas_confirmadas === false) this.show(result.mensaje);
+        else if (result.salidas_confirmadas === false) {
+          released = false;
+          this.show(result.mensaje);
+        }
       }
-    } catch (error) { if (this.api.socket) this.show(error.message); }
+    } catch (error) {
+      released = false;
+      if (this.api.socket) this.show(error.message);
+    }
     await idle;
+    return released && !this.controller.snapshot().stopFailed;
   }
 
   async runDemo() {

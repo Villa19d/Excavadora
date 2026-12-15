@@ -45,7 +45,7 @@ export class AssistPanel {
     const cameraActive = this.cameraActive;
     const voiceActive = Boolean(this.listener || this.running);
     const connected = this.drive.hasControlConnection();
-    const available = connected && this.drive.canUseAssist();
+    const available = connected && this.drive.canUseAssist(undefined, true);
     const camera = $('start-camera');
     camera.hidden = !connected;
     camera.setAttribute('aria-pressed', String(cameraActive));
