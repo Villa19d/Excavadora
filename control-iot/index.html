@@ -39,8 +39,6 @@
     <div class="landing-health"></div>
     <a id="install" class="subtle apk-download" href="./assets/downloads/Mando-IoT-Usuarios-1.11.apk"
       download hidden aria-label="Instalar Mando IoT para Android">Instalar</a>
-    <div id="header-control-status"></div>
-    <button id="open-control-modes" type="button" class="subtle" popovertarget="control-modes" hidden>Modo</button>
     <button id="open-control-options" type="button" class="subtle" popovertarget="control-options" hidden>Opciones</button>
     <button id="stop" type="button" class="danger stop-control" disabled title="Disponible al conectar el control">Detener</button>
     <button id="logout" type="button" class="subtle session-end" hidden>Cerrar sesión</button>
@@ -149,29 +147,42 @@
             <h2 id="mode-heading">Modo de control</h2>
             <span id="device-status" class="status" data-state="pending" role="status">Consultando el vehículo</span>
           </div>
-          <div class="toolbar-tools">
-            <label for="operation-mode">Modo</label>
-            <select id="operation-mode">
-              <option value="physical">Vehículo real</option>
-              <option value="rest">Práctica</option>
-            </select>
-            <div class="operation-switch" role="group" aria-label="Modo de operación" hidden>
-              <button type="button" data-operation="physical" aria-pressed="true">Vehículo real</button>
-              <button type="button" data-operation="rest" aria-pressed="false">Práctica</button>
-            </div>
-            <button id="open-bindings" type="button" aria-haspopup="dialog">Teclado y mando</button>
-          </div>
+          <button id="open-bindings" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h1m3 0h1m3 0h1m3 0h1M6 13h1m3 0h1m3 0h1m3 0h1m-10 3h6"/></svg>
+            Teclado y mando
+          </button>
         </div>
         <div class="mode-buttons">
-          <button id="arm" type="button" aria-current="true" aria-pressed="false" aria-describedby="manual-hint"><strong>Manual</strong><span>Joysticks y teclado</span></button>
-          <button id="start-camera" type="button" aria-pressed="false" aria-controls="camera-guide" disabled><strong>Cámara</strong><span>Gestos con la mano</span></button>
-          <button id="listen-voice" type="button" aria-pressed="false" aria-controls="voice-guide" disabled><strong>Voz · Kiwi</strong><span>Di una orden en voz alta</span></button>
-          <button id="start-gyro" type="button" aria-pressed="false" aria-controls="tilt-guide tilt-warning" disabled><strong>Inclinación</strong><span>Inclina el teléfono</span></button>
+          <button id="arm" type="button" aria-current="true" aria-pressed="false" aria-describedby="manual-hint">
+            <span class="method-number" aria-hidden="true">01</span>
+            <svg class="method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11v6m8-6v6M6 19h12l2 2H4z"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="7" r="3"/></svg>
+            <strong>Manual</strong><span class="method-description">Joysticks y teclado</span>
+          </button>
+          <button id="start-camera" type="button" aria-pressed="false" aria-controls="camera-guide" disabled>
+            <span class="method-number" aria-hidden="true">02</span>
+            <svg class="method-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+            <strong>Cámara</strong><span class="method-description">Gestos con la mano</span>
+          </button>
+          <button id="listen-voice" type="button" aria-pressed="false" aria-controls="voice-guide" disabled>
+            <span class="method-number" aria-hidden="true">03</span>
+            <svg class="method-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3"/></svg>
+            <strong>Voz · Kiwi</strong><span class="method-description">Di una orden en voz alta</span>
+          </button>
+          <button id="start-gyro" type="button" aria-pressed="false" aria-controls="tilt-guide tilt-warning" disabled>
+            <span class="method-number" aria-hidden="true">04</span>
+            <svg class="method-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(25 12 12)"/><path d="M5 4 3 8m16 8-2 4m-6-2h.01"/></svg>
+            <strong>Inclinación</strong><span class="method-description">Inclina el teléfono</span>
+          </button>
         </div>
         <div class="mode-feedback">
-          <p class="practice-banner" hidden>No mueve el vehículo real</p>
           <p id="manual-hint" role="status">Activa Manual para usar los joysticks.</p>
+          <p class="physical-warning"><span aria-hidden="true">⚠</span> Los comandos actúan sobre el vehículo real</p>
           <p id="tilt-warning" class="method-warning" role="alert" hidden></p>
+        </div>
+        <div id="motion-confirmation" class="motion-confirmation" role="group" aria-labelledby="confirmation-message" hidden>
+          <p id="confirmation-message"></p>
+          <button id="cancel-motion" type="button">Volver</button>
+          <button id="confirm-motion" class="primary" type="button">Confirmar</button>
         </div>
       </section>
       <div class="stick-grid">
@@ -266,10 +277,7 @@
             <progress aria-label="Demo en curso"></progress>
             <span>Demo en curso</span>
           </div>
-          <p class="demo-mode-note" id="demo-mode-note">
-            <span class="demo-physical-note">La demo mueve el vehículo real.</span>
-            <span class="demo-practice-note">La práctica registra los movimientos sin mover el vehículo.</span>
-          </p>
+          <p class="demo-mode-note" id="demo-mode-note">La demo mueve el vehículo real.</p>
         </section>
       </div>
     </section>
@@ -308,13 +316,7 @@
     </div>
   </footer>
   <div id="control-options" class="card control-options" popover role="region" aria-label="Opciones de control">
-    <div class="options-controls">
-      <div class="options-buttons"></div>
-    </div>
     <div class="options-navigation"></div>
-  </div>
-  <div id="control-modes" class="card control-options" popover role="region" aria-label="Modos de control">
-    <div class="mode-menu-items"></div>
   </div>
   <dialog class="card" id="key-settings" aria-labelledby="key-title">
     <div class="dialog-content">
