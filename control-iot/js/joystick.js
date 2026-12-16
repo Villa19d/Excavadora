@@ -33,8 +33,8 @@ export class Joystick {
     const radius = box.width / 2;
     const x = (event.clientX - box.left - radius) / radius;
     const y = (event.clientY - box.top - radius) / radius;
-    this.position(x, y, radius);
     const code = direction(x, y, this.codes);
+    this.position(x, y, radius, code);
     if (code !== this.code) {
       const source = this.element.id;
       if (this.code && code && this.input.replace) {
@@ -52,10 +52,11 @@ export class Joystick {
     }
   }
 
-  position(x, y, radius) {
+  position(x, y, radius, code) {
     const scale = radius * .66 / Math.max(1, Math.hypot(x, y));
     this.knob.style.setProperty('--stick-x', `${x * scale}px`);
     this.knob.style.setProperty('--stick-y', `${y * scale}px`);
+    this.input.preview?.(this.element, x, y, code);
   }
 
   showInput(commands, assistedCode) {
@@ -66,7 +67,7 @@ export class Joystick {
 
   showDirection() {
     const [x, y] = this.offsets.get(this.inputCode) ?? [0, 0];
-    this.position(x, y, this.element.getBoundingClientRect().width / 2);
+    this.position(x, y, this.element.getBoundingClientRect().width / 2, this.inputCode);
   }
 
   clear() {
