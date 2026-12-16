@@ -1,6 +1,7 @@
 const page = document.body;
 const access = document.querySelector('.landing-access');
 const form = document.getElementById('login');
+const controls = document.getElementById('controls');
 const viewport = document.querySelector('.landing-model');
 const landingHealth = document.querySelector('.landing-health');
 const health = document.querySelector('.connection-strip');
@@ -62,7 +63,8 @@ async function syncLanding() {
   syncFooter();
   if (!visible()) {
     finishIntro();
-    healthPosition.after(health);
+    if (!controls.hidden && !page.hasAttribute('data-mobile-control')) landingHealth.append(health);
+    else healthPosition.after(health);
     scene?.dispose();
     scene = undefined;
     return;
@@ -88,6 +90,8 @@ async function syncLanding() {
 const observer = new MutationObserver(syncLanding);
 observer.observe(access, { childList: true });
 observer.observe(form, { attributeFilter: ['hidden'] });
+observer.observe(controls, { attributeFilter: ['hidden'] });
+observer.observe(page, { attributeFilter: ['data-mobile-control'] });
 const footerObserver = new MutationObserver(syncFooter);
 footerObserver.observe(page, { attributeFilter: ['data-mobile-control'] });
 footerObserver.observe(mobileOptions, { childList: true });

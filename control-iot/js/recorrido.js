@@ -42,6 +42,7 @@ function configure() {
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    if (visible) tour.setAttribute('data-reveal', '');
     configure();
   }).observe(tour);
   new MutationObserver(configure).observe(welcome, { childList: true, subtree: true, attributeFilter: ['hidden'] });

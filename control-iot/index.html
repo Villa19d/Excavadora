@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./css/control-guides.css">
   <link rel="stylesheet" href="./css/recorrido.css">
   <link rel="stylesheet" href="./css/landing.css">
+  <link rel="stylesheet" href="./css/control-panel.css">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script>
   <script src="./js/drive-controller.js" defer></script>
   <script type="module" src="./js/landing.js"></script>
@@ -154,6 +155,10 @@
               <option value="physical">Vehículo real</option>
               <option value="rest">Práctica</option>
             </select>
+            <div class="operation-switch" role="group" aria-label="Modo de operación" hidden>
+              <button type="button" data-operation="physical" aria-pressed="true">Vehículo real</button>
+              <button type="button" data-operation="rest" aria-pressed="false">Práctica</button>
+            </div>
             <button id="open-bindings" type="button" aria-haspopup="dialog">Teclado y mando</button>
           </div>
         </div>
@@ -164,6 +169,7 @@
           <button id="start-gyro" type="button" aria-pressed="false" aria-controls="tilt-guide tilt-warning" disabled><strong>Inclinación</strong><span>Inclina el teléfono</span></button>
         </div>
         <div class="mode-feedback">
+          <p class="practice-banner" hidden>No mueve el vehículo real</p>
           <p id="manual-hint" role="status">Activa Manual para usar los joysticks.</p>
           <p id="tilt-warning" class="method-warning" role="alert" hidden></p>
         </div>
@@ -177,9 +183,13 @@
             </div>
           </div>
           <div class="stick-legend"><span>↑ Avanza</span><span>← → Gira</span><span>↓ Retrocede</span></div>
+          <div class="input-readout" aria-label="Intensidad de entrada del vehículo">
+            <span>Entrada · Propulsión</span><span class="input-value">0%</span><i aria-hidden="true"></i>
+          </div>
         </section>
         <section class="control-model" aria-label="Gemelo digital de la excavadora">
           <div id="control-model-viewport" class="control-model-viewport"></div>
+          <div class="model-hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
           <output id="control-model-speed" class="control-model-speed" aria-label="Velocidad del modelo 3D">Velocidad 3D ×1</output>
           <p id="control-model-status" role="status">Cargando la excavadora 3D…</p>
           <button type="button" id="control-model-reset" aria-label="Restablecer la vista trasera de la excavadora" hidden>Centrar</button>
@@ -192,6 +202,9 @@
             </div>
           </div>
           <div class="stick-legend"><span>↑ Agarra</span><span>← → Gira</span><span>↓ Suelta</span></div>
+          <div class="input-readout" aria-label="Intensidad de entrada de la pala">
+            <span>Entrada · Brazo</span><span class="input-value">0%</span><i aria-hidden="true"></i>
+          </div>
         </section>
       </div>
       <section class="card gesture-card" id="gesture-card" aria-label="Cámara de gestos" hidden>
@@ -243,11 +256,16 @@
               <span>Apagar</span>
             </button>
           </div>
+          <p class="function-feedback" role="status"></p>
         </section>
         <section class="card demo" aria-labelledby="demo-heading">
           <h2 id="demo-heading">Demostraciones</h2>
           <select id="demo" aria-label="Demo guardada"><option value="">Elige una demo</option></select>
           <button type="button" class="primary" id="run-demo" aria-describedby="demo-mode-note">Ejecutar</button>
+          <div class="demo-progress" hidden>
+            <progress aria-label="Demo en curso"></progress>
+            <span>Demo en curso</span>
+          </div>
           <p class="demo-mode-note" id="demo-mode-note">
             <span class="demo-physical-note">La demo mueve el vehículo real.</span>
             <span class="demo-practice-note">La práctica registra los movimientos sin mover el vehículo.</span>

@@ -5,6 +5,7 @@ import { AssistPanel } from './assist-panel.js';
 import { ControlTilt } from './control-tilt.js';
 import { TwinMotion } from './twin-motion.js';
 import { showDatabaseStatus } from './database-status.js';
+import { ControlPresentation } from './control-presentation.js';
 
 const $ = id => document.getElementById(id);
 const { actions, resolveCommands, createController, gamepadInputs } = globalThis.VehicleDrive;
@@ -16,6 +17,7 @@ const cancelledOrder = { cancelado: true };
 /** Coordina las entradas manuales, la sesión de control y las demos de esta pestaña. */
 class DrivePage {
   constructor() {
+    this.presentation = new ControlPresentation();
     this.api = new VehicleApi();
     this.practice = new PracticeControl(this.api, $('receipt'), vehicleId);
     this.modelMotion = new TwinMotion();
@@ -47,7 +49,8 @@ class DrivePage {
     const inputs = { enabled: () => this.controller.snapshot().armed && !this.assist.cameraActive && !this.gyro.active,
       press: (code, source) => this.press(code, source),
       replace: (code, source) => this.press(code, source, { replace: true }),
-      release: source => this.releaseInput(source) };
+      release: source => this.releaseInput(source),
+      preview: (...args) => this.presentation.stick(...args) };
     this.sticks = [
       new Joystick($('vehicle-stick'), vehicleDirections, inputs),
       new Joystick($('bucket-stick'), bucketDirections, inputs),
@@ -87,7 +90,10 @@ class DrivePage {
         const current = this.practice.enabled
           ? detail.modo_demo === 'registro' && this.practice.isCurrentDemo(detail)
           : detail.id_ejecucion === this.execution;
-        if (current) this.modelMotion.command(Number(detail.codigo), detail.duracion_ms ?? 500);
+        if (current) {
+          this.modelMotion.command(Number(detail.codigo), detail.duracion_ms ?? 500);
+          this.presentation.demoStep(detail.orden);
+        }
       }
       if (!['demo_finalizada', 'demo_cancelada', 'error'].includes(detail.tipo)) return;
       if (this.practice.enabled) {
@@ -325,6 +331,7 @@ class DrivePage {
       if (label.textContent !== text) label.textContent = text;
     }
     this.renderControlMethod();
+    this.presentation.update({ execution: this.execution, armed, functions, commands: this.commands });
   }
 
   renderControlMethod() {
