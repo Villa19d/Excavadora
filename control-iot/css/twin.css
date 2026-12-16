@@ -191,3 +191,118 @@
 @media (prefers-reduced-motion: reduce) {
   .twin-page * { scroll-behavior: auto; transition: none !important; }
 }
+
+/* La consola del Gemelo comparte la paleta y la jerarquía del panel de Control. */
+.twin-page {
+  --twin-accent: #f2a81d;
+  --twin-line: #555159;
+  --paper: #191d21;
+  --green: #f2eadc;
+  --muted: #c7baaa;
+  color: #f2eadc;
+  background: radial-gradient(ellipse at 50% 30%, #252a2e, #111518 72%);
+  color-scheme: dark;
+}
+.twin-page .twin-shell { width: min(1800px, calc(100% - 2 * clamp(10px, 2vw, 32px))); }
+.twin-page :is(.card, .twin-reference) {
+  color: #f2eadc;
+  background: linear-gradient(145deg, #22272c, #171b1f);
+  border: 1px solid var(--twin-line);
+  border-radius: 8px;
+}
+.twin-page .twin-heading h1 { border-inline-start: 4px solid var(--twin-accent); padding-inline-start: 12px; }
+.twin-page .twin-badge { color: #d5f6dc; border-color: #628873; background: #20392d; }
+.twin-page .twin-badge[data-real="true"] { color: #ffdccc; border-color: #a45e4e; background: #432721; }
+.twin-page .twin-toolbar {
+  padding-top: 14px;
+  background: repeating-linear-gradient(-48deg, #a87728 0 6px, #28221b 6px 12px) top / 100% 4px no-repeat,
+    linear-gradient(145deg, #20262b, #14181b);
+}
+.twin-methods { flex: 1 0 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; gap: 7px; }
+.twin-page .twin-methods button {
+  display: grid;
+  grid-template: "number number" auto "icon name" auto "icon description" 1fr / auto minmax(0, 1fr);
+  column-gap: 9px;
+  min-height: 72px;
+  color: #fbf0e1;
+  background: linear-gradient(145deg, #262c32, #1b2026);
+  border-color: #535762;
+  border-radius: 7px;
+}
+.twin-page .twin-methods button[aria-current="true"] {
+  border-color: var(--twin-accent);
+  box-shadow: inset 0 -3px var(--twin-accent);
+  background: linear-gradient(140deg, #43331b, #24201a);
+}
+.twin-methods .method-number { grid-area: number; font: .72rem Consolas, monospace; color: #e9bd75; }
+.twin-methods .method-icon {
+  grid-area: icon;
+  place-self: center;
+  width: clamp(15px, 2vw, 23px);
+  height: auto;
+  fill: none;
+  stroke: #e0b574;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.twin-methods strong { grid-area: name; }
+.twin-methods .method-description { grid-area: description; color: #ccc1b2; overflow-wrap: anywhere; }
+.twin-page :is(.twin-toolbar, .twin-view-tools, .twin-reference, .twin-joints, .twin-control-hint) :is(button:not(.primary), select) {
+  background: #242b31; color: #f5ecdf; border-color: #6d6760;
+}
+.twin-page button.primary { background: var(--twin-accent); color: #1b1306; }
+.twin-page .twin-workspace {
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 2.5fr) minmax(110px, 1fr);
+  grid-template-rows: auto auto auto;
+  grid-template-areas: "vehicle stage bucket" "actions actions actions" "side side side";
+  gap: clamp(7px, 1.2vw, 16px);
+}
+.twin-page .twin-controls { display: contents; }
+.twin-controls .twin-stick-column:first-child { grid-area: vehicle; }
+.twin-controls .twin-stick-column:last-child { grid-area: bucket; }
+.twin-page .twin-stick-column {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px 7px;
+}
+.twin-page .twin-stick-column:first-child h2::before { content: "01 · "; color: var(--twin-accent); }
+.twin-page .twin-stick-column:last-child h2::before { content: "02 · "; color: var(--twin-accent); }
+.twin-page .twin-stick-column .stick { width: min(100%, 190px); }
+.twin-page .twin-stick-column .knob { background: radial-gradient(circle, #e8ad51, #946018); }
+.twin-page .twin-control-hint { grid-area: actions; padding: 10px; }
+.twin-page .twin-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.twin-page .twin-camera { margin: 6px; }
+#twin-gyro-bucket {
+  touch-action: none;
+  color: #f5ecdf;
+  background: #242b31;
+  border-color: #89775e;
+}
+#twin-gyro-bucket[aria-pressed="true"] { color: #211507; background: var(--twin-accent); }
+@media (min-width: 1100px) {
+  .twin-page .twin-stage:not(:fullscreen):has(.twin-camera:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .twin-page .twin-stage:not(:fullscreen):has(.twin-camera:not([hidden])) .twin-view-tools {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+}
+.twin-page .assist-guide-tile, .twin-page .assist-phrases li { background: #252a30; border-color: #64615b; }
+.twin-page .method-warning, .twin-page #twin-notice { color: #ffcf8b; }
+.twin-page #twin-notice:not(:empty) { padding: 8px 12px; background: #36291a; border-inline-start: 3px solid #e8ad5c; }
+.twin-page #twin-notice:empty { display: none; }
+@media (max-width: 760px) {
+  .twin-page .twin-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "stage stage" "vehicle bucket" "actions actions" "side side";
+  }
+  .twin-page .twin-viewport { height: clamp(220px, 43dvh, 430px); }
+  .twin-page .twin-stick-column .stick { width: min(100%, 132px); }
+}
+@media (max-width: 540px) {
+  .twin-page .twin-sidebar { grid-template-columns: minmax(0, 1fr); }
+  .twin-page .twin-methods button { grid-template: "number icon" auto "name name" auto "description description" 1fr / minmax(0, 1fr) auto; padding: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .twin-page .stick .knob { transition: transform .16s cubic-bezier(.22,.75,.4,1.18); }
+}

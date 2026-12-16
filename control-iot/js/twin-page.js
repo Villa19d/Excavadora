@@ -3,7 +3,6 @@ import { modelSpec, joints, motionCodes, codeNames } from './twin-config.js';
 import { TwinMotion } from './twin-motion.js';
 import { TwinSync } from './twin-sync.js';
 import { Joystick, direction, vehicleDirections, bucketDirections } from './joystick.js';
-import { KiwiListener, requestMicrophone } from './voice.js';
 import { handheldTiltMessage, isHandheldDevice } from './control-tilt.js';
 import { keepLastDatabaseReading, showDatabaseStatus } from './database-status.js';
 
@@ -23,14 +22,31 @@ export class TwinPage {
       new Joystick($('twin-bucket-stick'), bucketDirections, input)];
     $('twin-stop').onclick = () => void this.stop();
     $('twin-arm').onclick = () => void this.activate();
+    const bucket = $('twin-gyro-bucket');
+    bucket.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || !this.armed || this.mode !== 'demo' || this.source !== 'gyro') return;
+      event.preventDefault();
+      bucket.setPointerCapture(event.pointerId);
+      this.setGyroBucket(true);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      bucket.addEventListener(type, () => this.setGyroBucket(false));
+    }
     $('twin-mode').onchange = () => void this.changeMode();
-    $('twin-source').onchange = () => {
-      void this.stop();
-      $('twin-gyro-warning').textContent = '';
-      $('twin-voice-warning').textContent = '';
-      this.source = $('twin-source').value;
-      this.render();
-    };
+    for (const button of document.querySelectorAll('[data-twin-source]')) {
+      button.onclick = () => {
+        const source = button.dataset.twinSource;
+        if (this.mode === 'demo') {
+          if (this.source !== source) void this.stop();
+          this.source = source;
+          if (!this.armed) void this.activate();
+        } else if (this.source !== source) {
+          void this.stop();
+          this.source = source;
+        }
+        this.render();
+      };
+    }
     $('twin-connect').onclick = () => this.connectionDialog();
     $('twin-real-form').onsubmit = e => { e.preventDefault(); void this.connect(); };
     $('twin-cancel-real').onclick = () => { void this.stop(); this.closeConnections(); $('twin-real-dialog').close(); };
@@ -58,9 +74,6 @@ export class TwinPage {
     if (!document.documentElement.requestFullscreen) $('twin-fullscreen').hidden = true;
     $('twin-reset-pose').onclick = () => { if (this.mode === 'demo') { void this.stop(); this.motion.reset(); this.updateSliders(); } };
     $('twin-tour').onclick = () => void this.tour();
-    $('twin-voice-cancel').onclick = () => $('twin-voice-dialog').close();
-    $('twin-voice-confirm').onclick = () => void this.confirmVoice();
-    $('twin-voice-dialog').addEventListener('close', () => { this.pendingVoice = null; });
     this.createSliders(); this.bind(); this.render();
     this.timer = setInterval(() => void this.maintain(), 200);
     void this.startViewer();
@@ -124,7 +137,7 @@ export class TwinPage {
     $('twin-measure').disabled = !this.viewer || this.viewer.lost || Boolean(this.viewer.measurement || this.armed);
     document.querySelector('.twin-health').hidden = !real;
     $('twin-unit').textContent = real ? 'Unidad ' + (validUnit ? unit : 'inválida') : 'Unidad de referencia · 20 cm';
-    $('twin-arm').disabled = !this.viewer || this.viewer.lost || this.activating || this.startingMicrophone || this.stopping || (real && !this.connected);
+    $('twin-arm').disabled = !this.viewer || this.viewer.lost || this.activating || this.stopping || (real && !this.connected);
     $('twin-arm').textContent = this.armed ? 'Desactivar control' : 'Activar control';
     $('twin-arm').setAttribute('aria-pressed', String(Boolean(this.armed)));
     $('twin-connect').hidden = !real;
@@ -133,14 +146,28 @@ export class TwinPage {
     for (const input of document.querySelectorAll('[data-joint]')) input.disabled = real || this.armed;
     $('twin-tour').hidden = real;
     $('twin-tour').disabled = !this.viewer || this.viewer.lost || this.activating || this.stopping;
-    $('twin-instruction').textContent = this.armed ? 'Control activo · ' + $('twin-source').selectedOptions[0].textContent : 'Activa el control para empezar.';
-    for (const source of ['gesture', 'voice', 'gyro']) $(`twin-${source}-guide`).hidden = this.source !== source;
+    $('twin-instruction').textContent = this.armed ? 'Control activo · ' + ({manual: 'Manual', gesture: 'Cámara', gyro: 'Inclinación'})[this.source] : 'Activa el control para empezar.';
+    for (const button of document.querySelectorAll('[data-twin-source]')) {
+      const selected = button.dataset.twinSource === this.source;
+      if (selected) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+      button.setAttribute('aria-pressed', String(selected && Boolean(this.armed)));
+      button.disabled = !this.viewer || this.viewer.lost || Boolean(this.activating || this.stopping || this.changingMode);
+    }
+    for (const source of ['gesture', 'gyro']) $(`twin-${source}-guide`).hidden = this.source !== source;
+    $('twin-gyro-bucket').hidden = real || !this.armed || this.source !== 'gyro';
     for (const stick of this.sticks) stick.element.setAttribute('aria-disabled', String(!this.armed || this.source !== 'manual'));
   }
   async changeMode() {
+    if (this.changingMode) return;
+    const nextMode = $('twin-mode').value;
+    this.changingMode = true;
+    $('twin-mode').disabled = true;
     this.viewer?.endMeasurement();
     await this.stop(); this.closeConnections();
-    this.mode = $('twin-mode').value; this.motion.known = false;
+    this.mode = nextMode; this.motion.known = false;
+    this.changingMode = false;
+    $('twin-mode').disabled = false;
     $('twin-api-health').textContent = 'En espera';
     $('twin-ws-health').textContent = 'Sin sesión';
     showDatabaseStatus('twin-rds-health', 'Se comprueba al conectar');
@@ -148,13 +175,12 @@ export class TwinPage {
   }
   async activate() {
     if (this.armed) return this.stop();
-    if (!this.viewer || this.viewer.lost || this.activating || this.startingMicrophone || this.stopping || document.hidden || (this.mode === 'real' && !this.connected)) return;
+    if (!this.viewer || this.viewer.lost || this.activating || this.stopping || this.changingMode || document.hidden || (this.mode === 'real' && !this.connected)) return;
     if (this.source === 'gyro' && !isHandheldDevice()) {
       $('twin-gyro-warning').textContent = handheldTiltMessage;
       return;
     }
     $('twin-gyro-warning').textContent = '';
-    $('twin-voice-warning').textContent = '';
     const epoch = ++this.epoch; this.activating = true; this.notice(); this.render();
     const startControl = () => {
       if (epoch !== this.epoch || document.hidden) return;
@@ -163,17 +189,6 @@ export class TwinPage {
       if (this.source === 'gesture') this.camera.sample(this.camera.stream);
       this.status(this.mode === 'demo' ? 'DEMO · control local activo' : 'REAL armado · esperando nuevos eventos WSS');
       this.render();
-    };
-    const voiceFailed = message => {
-      if (epoch !== this.epoch) return;
-      if (this.armed) void this.stop();
-      else {
-        this.listener?.stop(); this.listener = null;
-        this.startingMicrophone = false;
-        $('twin-voice-status').textContent = '';
-        this.render();
-      }
-      $('twin-voice-warning').textContent = message;
     };
     try {
       if (this.source === 'gesture') {
@@ -191,30 +206,11 @@ export class TwinPage {
         if (!window.DeviceOrientationEvent) throw new Error('Este dispositivo no ofrece giroscopio al navegador.');
         if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') throw new Error('No se autorizó el giroscopio.');
         this.gyroCenter = null; this.gyroLast = performance.now();
-      } else if (this.source === 'voice') {
-        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!Speech) throw new Error('Este navegador no ofrece reconocimiento de voz.');
-        this.startingMicrophone = true;
-        $('twin-voice-status').textContent = 'Preparando micrófono…';
-        const permission = requestMicrophone();
-        if (permission) await permission;
-        if (epoch !== this.epoch || document.hidden) return;
-        this.listener = new KiwiListener({ Speech, onStatus: text => {
-          if (this.startingMicrophone && this.listener?.listening) {
-            this.startingMicrophone = false;
-            startControl();
-          }
-          $('twin-voice-status').textContent = text;
-        }, onCommand: text => { if (document.hasFocus()) this.voice(text); },
-        onStop: () => void this.stop(), onError: voiceFailed });
-        this.listener.start();
-        return;
       }
       startControl();
     } catch (error) {
       if (epoch !== this.epoch) return;
-      if (this.source === 'voice') voiceFailed(error.message);
-      else if (this.source === 'gyro') $('twin-gyro-warning').textContent = error.message;
+      if (this.source === 'gyro') $('twin-gyro-warning').textContent = error.message;
       else {
         const stopped = this.stop();
         const stopEpoch = this.epoch;
@@ -227,7 +223,7 @@ export class TwinPage {
   press(code, source) {
     if (!this.armed || document.hidden || !motionCodes.includes(code) || (this.mode === 'real' && !this.catalog?.has(code))) return false;
     const allowed = this.source === 'manual' ? /^(key:|twin-.*-stick$|gamepad$|tour$)/.test(source)
-      : source === ({ gesture: 'camera', gyro: 'gyro', voice: 'voice' })[this.source];
+      : source === ({ gesture: 'camera', gyro: 'gyro' })[this.source];
     if (!allowed) return false;
     this.inputs.delete(source); this.inputs.set(source, code); this.applyInput(); return true;
   }
@@ -282,12 +278,9 @@ export class TwinPage {
   stop() {
     this.epoch++; this.armed = false; this.activating = false;
     this.inputs.clear(); this.active = 0; this.motion.stop(); this.sync.disarm();
-    clearTimeout(this.voiceTimer); this.pendingVoice = null; this.listener?.stop(); this.listener = null;
-    this.startingMicrophone = false;
-    $('twin-voice-status').textContent = '';
+    this.setGyroBucket(false);
     this.camera?.stop(); this.camera = null; this.detector?.close(); this.detector = null;
     $('twin-camera').hidden = true;
-    if ($('twin-voice-dialog').open) $('twin-voice-dialog').close();
     for (const stick of this.sticks) { stick.clear(); stick.showInput([]); }
     $('twin-last').textContent = 'Detenido';
     if (this.stopping) return this.stopping;
@@ -307,7 +300,7 @@ export class TwinPage {
   async tour() {
     if (this.mode !== 'demo' || !this.viewer) return;
     await this.stop(); if (this.mode !== 'demo') return;
-    $('twin-source').value = this.source = 'manual'; await this.activate();
+    this.source = 'manual'; await this.activate();
     const epoch = this.epoch;
     for (const code of [2, 10, 1, 11, 12, 4, 13, 3]) {
       if (!this.armed || epoch !== this.epoch || this.mode !== 'demo') return;
@@ -377,22 +370,14 @@ export class TwinPage {
     this.connected = false; this.sync.disconnect(); api?.close(); observer?.close();
     if (api) keepLastDatabaseReading('twin-rds-health');
   }
-  voice(text) {
-    if (!this.armed || this.source !== 'voice' || $('twin-voice-dialog').open || this.active) return;
-    const normalized = text.toLocaleLowerCase('es-MX').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    const orders = { 'avanza': 2, 'adelante': 2, 'retrocede': 3, 'atras': 3, 'gira a la izquierda': 10, 'gira a la derecha': 13,
-      'pala izquierda': 1, 'pala derecha': 4, 'agarra': 11, 'suelta': 12 };
-    const code = orders[normalized];
-    if (!code) return this.notice('Orden no reconocida. Prueba «Kiwi, avanza» o «Kiwi, pala izquierda».');
-    this.pendingVoice = { code, epoch: this.epoch };
-    $('twin-voice-plan').textContent = `${codeNames[code]} durante 0.5 segundos · ${this.mode.toUpperCase()}.`;
-    $('twin-voice-dialog').showModal();
+  setGyroBucket(enabled) {
+    if (Boolean(this.gyroBucket) === enabled) return;
+    this.gyroBucket = enabled;
+    this.gyroCenter = null;
+    $('twin-gyro-bucket').setAttribute('aria-pressed', String(enabled));
+    this.release('gyro');
   }
-  async confirmVoice() {
-    const plan = this.pendingVoice; $('twin-voice-dialog').close();
-    if (!plan || plan.epoch !== this.epoch || !this.armed || this.source !== 'voice') return;
-    this.press(plan.code, 'voice'); this.voiceTimer = setTimeout(() => this.release('voice'), 500);
-  }
+
   bind() {
     window.addEventListener('keydown', e => {
       if (e.target.closest?.('input,select,[contenteditable]') || document.querySelector('dialog[open]')) return;
@@ -414,12 +399,13 @@ export class TwinPage {
       }
       const orientation = angle * Math.PI / 180;
       const dx = (e.gamma - this.gyroCenter.gamma) / 22, dy = (e.beta - this.gyroCenter.beta) / 22;
-      const code = direction(dx * Math.cos(orientation) + dy * Math.sin(orientation), dy * Math.cos(orientation) - dx * Math.sin(orientation), vehicleDirections, .35);
+      const codes = this.gyroBucket ? bucketDirections : vehicleDirections;
+      const code = direction(dx * Math.cos(orientation) + dy * Math.sin(orientation), dy * Math.cos(orientation) - dx * Math.sin(orientation), codes, .35);
       if (code) this.press(code, 'gyro'); else this.release('gyro');
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) void this.stop(); });
     window.addEventListener('blur', () => {
-      if (this.startingMicrophone || (this.source === 'gyro' && this.activating && !this.armed)) return;
+      if (this.activating && !this.armed && ['gesture', 'gyro'].includes(this.source)) return;
       void this.stop();
     });
     window.addEventListener('pagehide', () => { void this.stop(); this.disposed = true; this.closeConnections(); clearInterval(this.timer); this.viewer?.dispose(); });

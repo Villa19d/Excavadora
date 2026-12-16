@@ -23,11 +23,28 @@
     <div class="twin-heading page-heading"><h1>Gemelo digital</h1><span class="twin-badge" id="twin-mode-label">Simulación local</span></div>
     <section class="twin-toolbar card" aria-label="Modalidad y entrada">
       <label>Modalidad <select id="twin-mode"><option value="demo">Simulación local</option><option value="real">Vehículo real</option></select></label>
-      <label>Control <select id="twin-source"><option value="manual">Joysticks y teclado</option><option value="gesture">Gestos con cámara</option><option value="gyro">Giroscopio del móvil</option><option value="voice">Voz · Kiwi</option></select></label>
       <button class="primary" type="button" id="twin-arm" disabled>Activar control</button>
       <button type="button" id="twin-connect" hidden>Conectar unidad</button>
       <span id="twin-unit">Unidad de referencia · 20 cm</span>
+      <div class="mode-buttons twin-methods" role="group" aria-label="Método de control">
+        <button type="button" data-twin-source="manual" aria-pressed="false">
+            <span class="method-number" aria-hidden="true">01</span>
+            <svg class="method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11v6m8-6v6M6 19h12l2 2H4z"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="7" r="3"/></svg>
+            <strong>Manual</strong><span class="method-description">Joysticks y teclado</span>
+          </button>
+        <button type="button" data-twin-source="gesture" aria-pressed="false">
+            <span class="method-number" aria-hidden="true">02</span>
+            <svg class="method-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+            <strong>Cámara</strong><span class="method-description">Gestos con la mano</span>
+          </button>
+        <button type="button" data-twin-source="gyro" aria-pressed="false">
+            <span class="method-number" aria-hidden="true">03</span>
+            <svg class="method-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(25 12 12)"/><path d="M5 4 3 8m16 8-2 4m-6-2h.01"/></svg>
+            <strong>Inclinación</strong><span class="method-description">Inclina el teléfono</span>
+          </button>
+      </div>
     </section>
+    <p id="twin-notice" class="notice" aria-live="polite"></p>
     <section id="twin-gesture-guide" class="assist-guide twin-assist-guide" aria-labelledby="twin-gesture-title" hidden>
       <h2 id="twin-gesture-title">Control con la mano</h2>
       <p>Centra una sola mano en el video al empezar y al cambiar de gesto. Para parar, vuelve al centro o cierra el puño.</p>
@@ -36,19 +53,11 @@
         <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">☝️</span><div><h3>Índice levantado · Pala</h3><p>Arriba agarra, abajo suelta y a los lados gira la pala.</p></div></div>
       </div>
     </section>
-    <section id="twin-voice-guide" class="assist-guide twin-assist-guide" aria-labelledby="twin-voice-title" hidden>
-      <h2 id="twin-voice-title">Control por voz con Kiwi</h2>
-      <p>Di «Kiwi» y una orden corta. Revisa la orden que aparece y pulsa <strong>Ejecutar</strong>.</p>
-      <ul class="assist-phrases" aria-label="Frases de ejemplo">
-        <li><q>Kiwi, avanza</q></li><li><q>Kiwi, gira a la derecha</q></li><li><q>Kiwi, pala izquierda</q></li><li class="assist-stop-phrase"><q>Kiwi, para</q></li>
-      </ul>
-      <p id="twin-voice-status" class="assist-guide-result" role="status"></p>
-      <p id="twin-voice-warning" class="method-warning" role="alert"></p>
-    </section>
     <section id="twin-gyro-guide" class="assist-guide twin-assist-guide" aria-labelledby="twin-gyro-title" hidden>
       <h2 id="twin-gyro-title">Control con el teléfono</h2>
       <p id="twin-gyro-warning" class="method-warning" role="alert"></p>
       <p>Mantén el teléfono quieto al activar el control. Vuelve a esa posición para detenerte.</p>
+      <button type="button" id="twin-gyro-bucket" aria-pressed="false" hidden>Mantén para controlar la pala</button>
       <div class="assist-guide-grid tilt-guide-grid">
         <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">↑</span><div><h3>Avanza</h3><p>Aleja de ti el borde superior.</p></div></div>
         <div class="assist-guide-tile"><span class="guide-symbol" aria-hidden="true">↓</span><div><h3>Retrocede</h3><p>Acerca a ti el borde superior.</p></div></div>
@@ -66,16 +75,16 @@
           <select id="twin-view" aria-label="Vista"><option value="perspective">Perspectiva del terreno</option><option value="landscape">Panorámica del camino</option><option value="front">Frente</option><option value="rear">Atrás</option><option value="left">Izquierda</option><option value="right">Derecha</option><option value="top">Arriba</option><option value="bottom">Abajo</option><option value="studio">Estudio con cuadrícula</option></select>
           <button type="button" id="twin-reset-view">Restablecer vista</button><button type="button" id="twin-fullscreen">Pantalla completa</button>
         </div>
+        <section class="card twin-camera" id="twin-camera" hidden><video id="twin-video" playsinline muted></video><canvas id="twin-landmarks" aria-hidden="true"></canvas><p id="twin-input-status" role="status"></p></section>
       </section>
       <section class="twin-controls card" id="twin-manual" aria-label="Joysticks de simulación y control">
-        <div class="twin-stick-column"><h2>Vehículo <small>W A S D</small></h2><div class="stick" id="twin-vehicle-stick" role="group" aria-label="Joystick del vehículo"><span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span></div></div>
-        <div class="twin-control-hint"><strong>Mantén para mover.<br>Suelta para detener.</strong><p>Espacio: parada prioritaria</p><p id="twin-instruction">Activa el control para empezar.</p><button type="button" id="twin-tour">Demostración local</button></div>
-        <div class="twin-stick-column"><h2>Pala <small>Flechas</small></h2><div class="stick" id="twin-bucket-stick" role="group" aria-label="Joystick de pala"><span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span></div></div>
+        <div class="twin-stick-column card"><h2>Vehículo <small>W A S D</small></h2><div class="stick" id="twin-vehicle-stick" role="group" aria-label="Joystick del vehículo"><span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span></div></div>
+        <div class="twin-control-hint card"><strong>Mantén para mover.<br>Suelta para detener.</strong><p>Espacio: parada prioritaria</p><p id="twin-instruction">Activa el control para empezar.</p><button type="button" id="twin-tour">Demostración local</button></div>
+        <div class="twin-stick-column card"><h2>Pala <small>Flechas</small></h2><div class="stick" id="twin-bucket-stick" role="group" aria-label="Joystick de pala"><span class="north">↑</span><span class="west">←</span><span class="east">→</span><span class="south">↓</span><span class="knob"></span></div></div>
       </section>
       <aside class="twin-sidebar">
         <section class="card twin-telemetry"><h2>Actividad</h2><p id="twin-last">Sin movimiento</p><p id="twin-status" role="status">Iniciando simulador…</p><dl><dt>Tiempo del mensaje a la imagen</dt><dd id="twin-latency">Sin muestras</dd></dl><p id="twin-pose-detail" class="muted" hidden>El modelo estima el movimiento a partir de los reportes de la placa. La excavadora no tiene sensores de posición.</p></section>
         <section class="card twin-joints" id="twin-joints"><h2>Articulaciones de la simulación</h2><div id="twin-joint-sliders"></div><button type="button" id="twin-reset-pose">Restablecer pose simulada</button></section>
-        <section class="card twin-camera" id="twin-camera" hidden><video id="twin-video" playsinline muted></video><canvas id="twin-landmarks" aria-hidden="true"></canvas><p id="twin-input-status" role="status"></p></section>
       </aside>
     </div>
     <details class="twin-reference">
@@ -100,7 +109,6 @@
     </div>
   </footer>
   <dialog id="twin-real-dialog" class="card"><form id="twin-real-form"><h2>Control REAL · unidad <span id="twin-dialog-unit"></span></h2><p>Las órdenes pueden mover la excavadora asignada. El visor estima su pose; no mide su posición.</p><label id="twin-token-label">Código de acceso<input id="twin-token" type="password" minlength="8" maxlength="8" autocomplete="current-password"></label><label class="twin-consent"><input id="twin-consent" type="checkbox" required> Autorizo enviar órdenes a esta unidad y tengo acceso a su parada local.</label><p id="twin-connect-error" role="status"></p><div class="twin-dialog-actions"><button type="button" id="twin-cancel-real">Cancelar</button><button type="submit" class="primary">Conectar</button></div></form></dialog>
-  <dialog id="twin-voice-dialog" class="card"><h2>Confirmar orden por voz</h2><p id="twin-voice-plan"></p><div class="twin-dialog-actions"><button type="button" id="twin-voice-cancel">Cancelar</button><button type="button" id="twin-voice-confirm" class="primary">Ejecutar</button></div></dialog>
   <noscript>Activa JavaScript para usar el visor 3D.</noscript>
 </body>
 </html>
