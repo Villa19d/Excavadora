@@ -13,19 +13,29 @@
   <link rel="stylesheet" href="./css/control-mobile.css">
   <link rel="stylesheet" href="./css/control-guides.css">
   <link rel="stylesheet" href="./css/recorrido.css">
+  <link rel="stylesheet" href="./css/landing.css">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script>
   <script src="./js/drive-controller.js" defer></script>
+  <script type="module" src="./js/landing.js"></script>
   <script type="module" src="./js/app.js"></script>
   <script type="module" src="./js/recorrido.js"></script>
 </head>
 <body class="control-page">
   <header class="header">
-    <a class="brand" href="./" aria-label="Excavadora IoT"><img src="./assets/favicon/excavadora-192.png" alt=""><span>Excavadora IoT</span></a>
+    <a class="brand" href="./" aria-label="Excavadora IoT">
+      <img src="./assets/excavadora-silueta.svg" width="64" height="46" alt="">
+      <span>Excavadora <strong>IoT</strong></span>
+    </a>
     <nav class="main-nav" aria-label="Páginas">
       <a href="./" aria-current="page">Control</a><a href="./monitor.html">Monitoreo</a>
       <a href="./gemelo.html">Gemelo 3D</a>
       <a href="./iniciar-sesion.html" data-sign-in hidden>Entrar con una cuenta</a>
     </nav>
+    <nav class="landing-mobile-nav" aria-label="Páginas">
+      <a href="./" aria-current="page">Control</a><a href="./monitor.html">Monitoreo</a>
+      <a href="./gemelo.html">Gemelo 3D</a>
+    </nav>
+    <div class="landing-health"></div>
     <a id="install" class="subtle apk-download" href="./assets/downloads/Mando-IoT-Usuarios-1.11.apk"
       download hidden aria-label="Instalar Mando IoT para Android">Instalar</a>
     <div id="header-control-status"></div>
@@ -40,25 +50,42 @@
       <p class="status" id="status" data-state="pending" aria-live="polite">Preparando el acceso…</p>
     </div>
     <div class="login-welcome">
-      <picture class="welcome-media">
-        <source media="(prefers-reduced-motion: no-preference)" srcset="./assets/excavadora-970-movimiento.webp">
-        <img class="welcome-excavator" src="./assets/excavadora-970.webp" width="960" height="540"
-          alt="Vista en tres cuartos del modelo 3D de la excavadora naranja 970" fetchpriority="high">
-      </picture>
-      <form class="card login" id="login" method="post" autocomplete="on">
-        <input type="hidden" name="username" autocomplete="username" value="Excavadora IoT">
-        <div class="login-field">
-          <label for="token">Código de acceso</label>
-          <div class="login-code">
-            <input id="token" name="password" type="password" autocomplete="current-password"
-              required minlength="8" maxlength="8" pattern="[A-Za-z0-9]{8}" placeholder="8 caracteres"
-              autocapitalize="none" spellcheck="false" enterkeyhint="go">
-            <button type="button" class="login-reveal" aria-controls="token" aria-pressed="false">Mostrar</button>
-          </div>
+      <div class="landing-showcase">
+        <div class="landing-stage">
+          <h1 class="landing-title" aria-label="Excavadora IoT">
+            <span aria-hidden="true">EXCAVADORA</span>
+            <span aria-hidden="true">IoT</span>
+          </h1>
+          <div class="landing-model" aria-hidden="true"></div>
         </div>
-        <button type="submit" class="primary login-connect" disabled>Conectar con código</button>
-        <label class="remember-code"><input id="remember-code" type="checkbox"> Recordar código en este dispositivo</label>
-      </form>
+      </div>
+      <div class="landing-access">
+        <form class="card login" id="login" method="post" autocomplete="on" aria-labelledby="access-title">
+          <input type="hidden" name="username" autocomplete="username" value="Excavadora IoT">
+          <div class="login-field">
+            <h2 id="access-title">Código de acceso</h2>
+            <p id="access-help">Usa el código de 8 caracteres para controlar la excavadora.</p>
+            <label for="token" class="access-label">Código de acceso</label>
+            <div class="login-code">
+              <svg class="access-key" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 14a5 5 0 1 0-4.5-4.5L3 16.6V21h4.4l1.6-1.6V17h2.6l3-3z"/><path d="M16 8h.01"/></svg>
+              <input id="token" name="password" type="password" autocomplete="current-password"
+                required minlength="8" maxlength="8" pattern="[A-Za-z0-9]{8}" placeholder="8 caracteres"
+                autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="access-help">
+              <button type="button" class="login-reveal" aria-controls="token" aria-pressed="false">Mostrar</button>
+            </div>
+          </div>
+          <label class="remember-code"><input id="remember-code" type="checkbox"> Recordar código en este dispositivo</label>
+          <button type="submit" class="primary login-connect" disabled>Conectar con código <span aria-hidden="true">→</span></button>
+          <p class="access-outage" role="status" hidden>
+            Servidor no disponible. Intenta conectar más tarde o <a href="#recorrido">prueba el Gemelo 3D</a>.
+          </p>
+          <div class="landing-account">
+            <span aria-hidden="true">o</span>
+            <a href="./iniciar-sesion.html">Entrar con una cuenta <span aria-hidden="true">→</span></a>
+            <p>Si ya tienes una cuenta, usa tu correo y contraseña.</p>
+          </div>
+        </form>
+      </div>
     </div>
     <div class="assist-guides">
       <section id="camera-guide" class="assist-guide" aria-labelledby="camera-guide-title">
@@ -233,7 +260,7 @@
       <p id="notice" class="notice" aria-live="polite"></p>
     </div>
   </main>
-  <section id="recorrido" class="field-tour" aria-labelledby="field-title">
+  <section id="recorrido" class="field-tour" aria-labelledby="field-title" tabindex="-1">
     <div class="field-stage">
       <div class="field-visual" aria-hidden="true">
         <img src="./assets/recorrido-970.webp" alt="" width="1024" height="504" loading="lazy">
@@ -242,26 +269,25 @@
       <div class="field-copy">
         <h2 id="field-title">A pie <br>de obra<span aria-hidden="true">.</span></h2>
         <p>Conduce la 970 por el camino de tierra y prueba la pala en el simulador.</p>
-        <a href="./gemelo.html">Probar el gemelo 3D <span aria-hidden="true">↗</span></a>
+        <a href="./gemelo.html">Probar la demo del Gemelo 3D <span aria-hidden="true">↗</span></a>
       </div>
       <div class="field-meter" aria-hidden="true"><i></i></div>
     </div>
   </section>
   <aside class="connection-strip" aria-label="Conectividad">
-    <span>Página en vivo <b id="ws-health">Sin sesión</b></span>
-    <span>Servidor <b id="api-health">Comprobando…</b></span>
-    <span>Base de datos <b id="rds-health">Se comprueba al conectar</b></span>
+    <span>Servidor <span class="health-reading"><b id="api-health" data-state="pending">Comprobando…</b></span></span>
+    <span>Base de datos <span class="health-reading"><b id="rds-health">Por verificar</b></span></span>
+    <span>Sesión <span class="health-reading"><b id="ws-health">Sin sesión</b></span></span>
   </aside>
   <footer class="site-footer">
-    <span>Proyecto de Rodrigo Del Villar · 2026</span>
-    <a class="linkedin-link" href="https://www.linkedin.com/in/luis-rodrigo-del-villar-morales-720810325"
-      rel="noreferrer" aria-label="Ver el perfil de Rodrigo Del Villar en LinkedIn">
-      <img src="./assets/linkedin-in.png" width="28" height="24" alt="">
-    </a>
-    <a class="github-link" href="https://github.com/Villa19d"
-      rel="noreferrer" aria-label="Ver el perfil de Rodrigo Del Villar en GitHub">
-      <img src="./assets/github-mark.png" width="25" height="24" alt="">
-    </a>
+    <div class="footer-inner">
+      <p><strong>Excavadora IoT</strong><span>Proyecto de Rodrigo Del Villar · 2026</span></p>
+      <nav aria-label="Enlaces del proyecto">
+        <a href="https://rodrigodvillar.com/" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Portafolio</a>
+        <a href="https://github.com/Villa19d" rel="noreferrer"><img class="footer-github" src="./assets/github-mark.png" width="16" height="16" alt="">GitHub</a>
+        <a href="https://www.linkedin.com/in/luis-rodrigo-del-villar-morales-720810325" rel="noreferrer"><img src="./assets/linkedin-in.png" width="17" height="14" alt="">LinkedIn</a>
+      </nav>
+    </div>
   </footer>
   <div id="control-options" class="card control-options" popover role="region" aria-label="Opciones de control">
     <div class="options-controls">

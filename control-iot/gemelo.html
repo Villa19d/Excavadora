@@ -11,7 +11,7 @@
 </head>
 <body class="twin-page">
   <header class="header">
-    <a class="brand" href="./"><img src="./assets/favicon/excavadora-192.png" alt=""><span>Excavadora IoT</span></a>
+    <a class="brand" href="./"><img src="./assets/excavadora-silueta.svg" width="64" height="46" alt=""><span>Excavadora <strong>IoT</strong></span></a>
     <nav class="main-nav" aria-label="Páginas">
       <a href="./">Control</a><a href="./monitor.html">Monitoreo</a><a href="./gemelo.html" aria-current="page">Gemelo 3D</a>
       <a href="./iniciar-sesion.html" data-sign-in hidden>Entrar con una cuenta</a>
@@ -89,6 +89,16 @@
     <p id="twin-notice" class="notice" aria-live="polite"></p>
     <div class="twin-health connection-strip" aria-label="Conectividad" hidden><span>Página en vivo <b id="twin-ws-health">Sin sesión</b></span><span>Servidor <b id="twin-api-health">En espera</b></span><span>Base de datos <b id="twin-rds-health">Se comprueba al conectar</b></span></div>
   </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p><strong>Excavadora IoT</strong><span>Proyecto de Rodrigo Del Villar · 2026</span></p>
+      <nav aria-label="Enlaces del proyecto">
+        <a href="https://rodrigodvillar.com/" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Portafolio</a>
+        <a href="https://github.com/Villa19d" rel="noreferrer"><img class="footer-github" src="./assets/github-mark.png" width="16" height="16" alt="">GitHub</a>
+        <a href="https://www.linkedin.com/in/luis-rodrigo-del-villar-morales-720810325" rel="noreferrer"><img src="./assets/linkedin-in.png" width="17" height="14" alt="">LinkedIn</a>
+      </nav>
+    </div>
+  </footer>
   <dialog id="twin-real-dialog" class="card"><form id="twin-real-form"><h2>Control REAL · unidad <span id="twin-dialog-unit"></span></h2><p>Las órdenes pueden mover la excavadora asignada. El visor estima su pose; no mide su posición.</p><label id="twin-token-label">Código de acceso<input id="twin-token" type="password" minlength="8" maxlength="8" autocomplete="current-password"></label><label class="twin-consent"><input id="twin-consent" type="checkbox" required> Autorizo enviar órdenes a esta unidad y tengo acceso a su parada local.</label><p id="twin-connect-error" role="status"></p><div class="twin-dialog-actions"><button type="button" id="twin-cancel-real">Cancelar</button><button type="submit" class="primary">Conectar</button></div></form></dialog>
   <dialog id="twin-voice-dialog" class="card"><h2>Confirmar orden por voz</h2><p id="twin-voice-plan"></p><div class="twin-dialog-actions"><button type="button" id="twin-voice-cancel">Cancelar</button><button type="button" id="twin-voice-confirm" class="primary">Ejecutar</button></div></dialog>
   <noscript>Activa JavaScript para usar el visor 3D.</noscript>

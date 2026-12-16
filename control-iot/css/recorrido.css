@@ -1,18 +1,12 @@
 .field-tour { display: none; }
+.field-tour:focus { outline: none; }
+.field-tour:focus-visible { outline: 2px solid #f2a81d; outline-offset: 4px; }
+.field-tour { scroll-margin-block-start: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.field-tour:target) { scroll-behavior: smooth; }
+}
 
 /* El recorrido solo forma parte de la portada de acceso. */
-.control-page:has(#login:not([hidden])) {
-  display: block;
-  height: auto;
-  min-height: 100svh;
-  overflow: visible;
-}
-.control-page .shell:has(#login:not([hidden])) {
-  align-content: center;
-  min-height: min(66svh, 550px);
-  padding-block: clamp(12px, 3.2vw, 46px);
-  overflow: visible;
-}
 .control-page:has(#login:not([hidden])) .field-tour {
   display: block;
   width: min(1160px, calc(100% - 2 * var(--gutter)));
@@ -82,7 +76,6 @@
   transform: scaleX(var(--travel, 0));
   transform-origin: left;
 }
-.control-page:has(#login:not([hidden])) .connection-strip { margin-top: 16px; }
 
 @media (prefers-reduced-motion: no-preference) and (min-height: 500px) {
   .field-tour[data-motion] { padding-bottom: min(30svh, 230px); }
@@ -100,7 +93,4 @@
   .field-copy h2 { font-size: clamp(2.25rem, 10vw, 3.8rem); }
   .field-copy h2 br { display: none; }
   .field-copy p { max-width: 38ch; margin: 12px 0 16px; }
-}
-@media (max-height: 490px) {
-  .control-page .shell:has(#login:not([hidden])) { padding-block: 8px; }
 }
