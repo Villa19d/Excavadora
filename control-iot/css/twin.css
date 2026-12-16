@@ -287,7 +287,25 @@
     grid-area: 2 / 1 / 3 / -1;
   }
 }
-.twin-page .assist-guide-tile, .twin-page .assist-phrases li { background: #252a30; border-color: #64615b; }
+.twin-page .assist-guide {
+  color: #f2eadc;
+  background: #191e23;
+  border-color: var(--twin-line);
+  border-inline-start-color: var(--twin-accent);
+}
+.twin-page .assist-guide-tile { background: #252a30; border-color: #64615b; }
+.twin-page .guide-symbol { color: #ffd38c; }
+.twin-page :is(#twin-real-dialog button:not(.primary), #twin-token) {
+  color: #f5ecdf;
+  background: #242b31;
+  border-color: #8e8478;
+}
+.twin-page #twin-consent { accent-color: var(--twin-accent); }
+.twin-page #twin-connect-error { color: #ffb6a7; }
+.twin-page .twin-health { color: #f2eadc; background: #191e23; border-color: var(--twin-line); }
+.twin-page .twin-health b[data-state="ready"] { color: #a0e8b3; }
+.twin-page .twin-health b[data-state="offline"] { color: #ffb6a7; }
+.twin-page .twin-health b[data-state="pending"] { color: #ffd38c; }
 .twin-page .method-warning, .twin-page #twin-notice { color: #ffcf8b; }
 .twin-page #twin-notice:not(:empty) { padding: 8px 12px; background: #36291a; border-inline-start: 3px solid #e8ad5c; }
 .twin-page #twin-notice:empty { display: none; }
