@@ -1,6 +1,5 @@
 import { AccessForm, VehicleApi, vehicleId } from './api.js';
 import { Joystick, bucketDirections, vehicleDirections } from './joystick.js';
-import { PracticeControl } from './practice-control.js';
 import { AssistPanel } from './assist-panel.js';
 import { ControlTilt } from './control-tilt.js';
 import { TwinMotion } from './twin-motion.js';
@@ -19,17 +18,10 @@ class DrivePage {
   constructor() {
     this.presentation = new ControlPresentation();
     this.api = new VehicleApi();
-    this.practice = new PracticeControl(this.api, $('receipt'), vehicleId);
+    this.controlConfirmed = false;
     this.modelMotion = new TwinMotion();
     this.modelRequest = 0;
     this.modelHeldCode = 0;
-    $('operation-mode').onchange = () => {
-      this.stopModel();
-      this.practice.enabled = $('operation-mode').value === 'rest';
-      this.practice.clear();
-      this.show('');
-      this.render();
-    };
     this.intent = 0;
     this.revision = 0;
     this.cameraOrder = null;
@@ -57,12 +49,27 @@ class DrivePage {
     ];
     this.assist = new AssistPanel(this, actions, () => this.renderControlMethod());
     this.gyro = new ControlTilt(this);
+    $('confirm-motion').onclick = () => {
+      const action = this.pendingConfirmation;
+      this.clearConfirmation();
+      action?.();
+    };
+    $('cancel-motion').onclick = () => this.clearConfirmation();
     document.querySelector('.mode-buttons').addEventListener('click', event => {
       const button = event.target.closest('button');
-      if (!button || button.disabled || button.id === 'arm' || !this.canLeaveManual()) return;
-      if (button.id === 'start-gyro' && this.gyro.requiresPhone) return;
+      if (!button || button.disabled || !this.hasControlConnection()) return;
+      if (button.id === 'start-gyro' && (this.gyro.requiresPhone || !this.gyro.supported)) return;
+      if (!this.controlConfirmed) {
+        event.stopImmediatePropagation();
+        this.requestConfirmation('¿Activar el control del vehículo real?', 'Confirmar y activar', () => {
+          if (!this.hasControlConnection() || button.disabled || document.hidden) return;
+          this.controlConfirmed = true;
+          button.click();
+        });
+        return;
+      }
+      if (button.id === 'arm' || !this.canLeaveManual()) return;
       event.stopPropagation();
-      $('control-modes').hidePopover?.();
       void this.switchFromManual(button.id);
     }, true);
     $('arm').onclick = () => {
@@ -87,31 +94,25 @@ class DrivePage {
     });
     this.api.addEventListener('vehicle', ({ detail }) => {
       if (detail.tipo === 'demo_movimiento' && detail.id_vehiculo === vehicleId && this.execution) {
-        const current = this.practice.enabled
-          ? detail.modo_demo === 'registro' && this.practice.isCurrentDemo(detail)
-          : detail.id_ejecucion === this.execution;
+        const current = detail.id_ejecucion === this.execution;
         if (current) {
           this.modelMotion.command(Number(detail.codigo), detail.duracion_ms ?? 500);
           this.presentation.demoStep(detail.orden);
         }
       }
       if (!['demo_finalizada', 'demo_cancelada', 'error'].includes(detail.tipo)) return;
-      if (this.practice.enabled) {
-        if (detail.modo_demo !== 'registro' || detail.id_vehiculo !== vehicleId) return;
-        if (this.practice.isCurrentDemo(detail)) this.finishDemo(detail);
-        else if (this.startingDemo) this.earlyDemo = detail;
-      } else if (detail.id_ejecucion) {
+      if (detail.id_ejecucion) {
         if (detail.id_ejecucion === this.execution) this.finishDemo(detail);
         else if (this.startingDemo) this.earlyDemo = detail;
       }
     });
     this.api.addEventListener('disconnect', () => {
       $('control-options').hidePopover?.();
-      $('control-modes').hidePopover?.();
+      this.controlConfirmed = false;
+      this.clearConfirmation();
       if ($('notice').dataset.tone === 'info') this.show('');
       this.stopModel();
       this.revision++;
-      this.practice.clear();
       this.cameraOrder = null;
       this.commands = null;
       this.gyro.cancel();
@@ -135,16 +136,12 @@ class DrivePage {
   configureMobileOptions() {
     const options = $('control-options');
     if (!options.showPopover) return;
-    const modes = $('control-modes');
     const mobile = matchMedia('(orientation: portrait) and (max-width: 760px), ' +
       '(orientation: landscape) and (max-width: 1100px) and (max-height: 600px), ' +
       '(pointer: coarse) and (max-width: 1200px)');
     const sections = [
-      ['#open-bindings', '#control-options .options-buttons'],
       ['.main-nav', '#control-options .options-navigation'], ['#install', '#control-options .options-navigation'],
       ['.site-footer', '#control-options .options-navigation'],
-      ['.mode-buttons', '.mode-menu-items'],
-      ['.toolbar', '#header-control-status'],
     ].map(([selector, destination]) => {
       const element = document.querySelector(selector);
       const marker = document.createComment('desktop position');
@@ -153,9 +150,8 @@ class DrivePage {
     });
     const reflow = () => {
       options.hidePopover();
-      modes.hidePopover();
       document.body.toggleAttribute('data-mobile-control', mobile.matches);
-      $('open-control-options').hidden = $('open-control-modes').hidden = !mobile.matches;
+      $('open-control-options').hidden = !mobile.matches;
       for (const { element, marker, target } of sections) {
         if (mobile.matches) target.append(element);
         else marker.after(element);
@@ -164,9 +160,6 @@ class DrivePage {
     mobile.addEventListener('change', reflow);
     reflow();
     $('logout').addEventListener('click', () => options.hidePopover());
-    modes.addEventListener('click', event => {
-      if (event.target.closest('.mode-buttons button')) modes.hidePopover();
-    });
     const video = $('gesture-video');
     video.addEventListener('resize', () => {
       if (video.videoWidth && video.videoHeight) {
@@ -188,11 +181,6 @@ class DrivePage {
     if (this.api.socket === socket) showDatabaseStatus('rds-health', 'Catálogo disponible', 'ready');
     document.querySelector('.page-heading h1').textContent = 'Control · ' + (vehicle?.nombre || 'Vehículo ' + vehicleId);
     this.commands = resolveCommands(commands).map;
-    this.practice.commands = new Map(this.commands);
-    if (!this.practice.commands.has(0)) {
-      const stop = commands.filter(row => row.activo === 1 && /^(detener|parar|alto|stop)$/i.test(row.nombre.trim()));
-      if (stop.length === 1) this.practice.commands.set(0, stop[0].id_comando);
-    }
     this.commands.set(0, 0);
     $('demo').replaceChildren(new Option('Elige una demo', ''));
     for (const demo of demos.filter(d => d.activo === 1)) {
@@ -256,7 +244,6 @@ class DrivePage {
   finishDemo(detail) {
     this.stopModel();
     this.execution = null;
-    this.practice.execution = null;
     if (detail.mensaje) this.show(detail.mensaje);
     else if (detail.tipo === 'demo_finalizada') {
       const { pasos_enviados: sent, pasos_sin_envio: skipped } = detail;
@@ -297,14 +284,7 @@ class DrivePage {
     const manual = functions && !this.gyro.active;
     const switching = this.busy || this.stopping || this.execution;
     $('arm').disabled = Boolean(switching || cameraActive || this.gyro.active || this.assist?.running);
-    $('operation-mode').disabled = armed || !!this.stopping || !!this.busy || !!this.execution ||
-      !!this.assist?.running || !!cameraActive || !!this.assist?.listener || this.gyro.active;
     $('arm').setAttribute('aria-pressed', String(manual));
-    const anotherMethod = cameraActive || this.gyro.active || this.assist?.running || this.assist?.listener;
-    const hint = manual ? 'Mantén el joystick para mover y suéltalo para detenerte.'
-      : anotherMethod ? 'Detén el método activo para usar los joysticks.'
-        : switching ? 'Joysticks en pausa. Espera a que termine la operación.' : 'Activa Manual para usar los joysticks.';
-    if ($('manual-hint').textContent !== hint) $('manual-hint').textContent = hint;
     $('stop').disabled = !this.hasControlConnection();
     $('stop').title = $('stop').disabled ? 'Disponible al conectar el control' : 'Detener el control de esta sesión';
     $('run-demo').disabled = this.busy || (!this.execution && !$('demo').value);
@@ -325,9 +305,8 @@ class DrivePage {
       const button = $(id);
       const text = id === 'start-gyro' && this.gyro.requiresPhone ? 'Requiere un celular o tableta'
         : id === 'start-gyro' && !this.gyro.supported ? 'Sensor de inclinación no disponible'
-        : button.disabled ? (this.practice.enabled ? 'Disponible en Vehículo real'
-        : switching ? 'Espera a que termine la operación' : 'Pausa el método activo para cambiar') : description;
-      const label = button.querySelector('span');
+        : button.disabled ? (switching ? 'Espera a que termine la operación' : 'Pausa el método activo para cambiar') : description;
+      const label = button.querySelector('.method-description');
       if (label.textContent !== text) label.textContent = text;
     }
     this.renderControlMethod();
@@ -350,19 +329,37 @@ class DrivePage {
       previous?.removeAttribute('aria-current');
       selected.setAttribute('aria-current', 'true');
     }
-    const label = selected.querySelector('strong').textContent;
-    const trigger = $('open-control-modes');
-    if (trigger.textContent !== label) trigger.textContent = label;
+    const help = {
+      camera: 'Centra la mano en el círculo. Cierra el puño para parar.',
+      voice: 'Di «Kiwi» seguido de la orden. Usa Detener para finalizar.',
+      tilt: 'Vuelve a la posición inicial del teléfono para parar.',
+    };
+    const hint = help[mode] ?? (this.controller.snapshot().armed
+      ? 'Mantén el joystick para mover y suéltalo para detenerte.'
+      : this.busy || this.stopping || this.execution
+        ? 'Joysticks en pausa. Espera a que termine la operación.'
+        : 'Activa Manual para usar los joysticks.');
+    this.presentation.hint(hint);
+  }
+
+  requestConfirmation(message, buttonLabel, action) {
+    this.pendingConfirmation = action;
+    $('confirmation-message').textContent = message;
+    $('confirm-motion').textContent = buttonLabel;
+    $('motion-confirmation').hidden = false;
+    $('confirm-motion').focus();
+  }
+
+  clearConfirmation() {
+    this.pendingConfirmation = null;
+    $('motion-confirmation').hidden = true;
   }
 
   activate(source) {
+    if (!this.controlConfirmed) return false;
     if (this.assist.cameraActive && source !== 'camera') return false;
     if (this.gyro.active && source !== 'gyro') return false;
     if (this.busy || this.stopping || !this.commands || this.execution || this.assist.running || document.hidden) return false;
-    if (this.practice.enabled && !this.practice.commands.has(0)) {
-      this.show('La práctica REST requiere un comando de parada identificable en el catálogo activo.');
-      return false;
-    }
     const camera = source === 'camera';
     const armed = this.controller.arm({
       commands: this.commands, transport: 'wifi', camera,
@@ -401,7 +398,7 @@ class DrivePage {
   }
 
   canUseAssist(source, allowManualSwitch = false) {
-    return !this.practice.enabled && this.hasControlConnection() && !this.busy && !this.stopping && !this.execution &&
+    return this.hasControlConnection() && !this.busy && !this.stopping && !this.execution &&
       (!this.gyro.active || source === 'gyro') && !document.hidden &&
       (!this.controller.snapshot().armed || (allowManualSwitch && this.canLeaveManual()));
   }
@@ -444,18 +441,13 @@ class DrivePage {
   }
 
   async send(code, options, camera = false) {
-    if (!this.api.socket || (code !== 0 && options.stillWanted?.() === false)) return cancelledOrder;
+    if (!this.api.socket || (code !== 0 && (!this.controlConfirmed || options.stillWanted?.() === false))) return cancelledOrder;
     const revision = this.revision;
     const timed = options.duration !== undefined;
     const viewRequest = timed ? ++this.modelRequest : this.modelRequest;
     if (timed && !code) this.stopModel();
     // Las entradas mantenidas se reflejan desde el mando local.
     // Las secuencias temporizadas de voz conservan la confirmación de la API.
-    if (this.practice.enabled) {
-      const result = await this.practice.move(code, options);
-      if (code === 6 && revision === this.revision && !result.cancelado) this.modelMotion.toggleTravelSpeed();
-      return result;
-    }
     const action = actions.find(item => item.code === code);
     const data = { codigo: action.wireCode ?? code, intencion: ++this.intent };
     if (data.codigo === bucketDirections.right && options.duration === undefined) data.mantener = true;
@@ -481,6 +473,7 @@ class DrivePage {
   }
 
   stop() {
+    this.clearConfirmation();
     this.stopModel();
     this.revision++;
     if (this.stopping) return this.stopping;
@@ -502,12 +495,8 @@ class DrivePage {
     let released = true;
     try {
       const jobs = [];
-      if (this.practice.enabled) {
-        if (cancel && this.practice.execution) jobs.push(this.practice.cancelDemo());
-      } else {
-        if (this.api.socket) jobs.push(this.api.call('liberar'));
-        if (cancel) jobs.push(this.api.call('demo_cancelar'));
-      }
+      if (this.api.socket) jobs.push(this.api.call('liberar'));
+      if (cancel) jobs.push(this.api.call('demo_cancelar'));
       for (const result of await Promise.all(jobs)) {
         if (result.orden_enviada) this.show('Parada enviada al vehículo.', 'info');
         else if (result.salidas_confirmadas === false) {
@@ -523,24 +512,25 @@ class DrivePage {
     return released && !this.controller.snapshot().stopFailed;
   }
 
-  async runDemo() {
+  async runDemo(confirmedId) {
     const id = Number($('demo').value);
-    if (this.busy || this.stopping || this.execution || !id || document.hidden) return;
+    if (this.busy || this.stopping || this.execution || !id || document.hidden || !this.hasControlConnection()) return;
+    if (confirmedId !== id) {
+      this.requestConfirmation('La demo moverá el vehículo real. ¿Ejecutarla?', 'Confirmar demo', () => void this.runDemo(id));
+      return;
+    }
     this.busy = true;
     this.show('');
     this.render();
     try {
       const release = this.stop();
       const revision = this.revision;
-      await release;
-      if (revision !== this.revision || document.hidden) return;
+      if (!(await release) || revision !== this.revision || document.hidden) return;
       this.startingDemo = true;
-      const result = this.practice.enabled ? await this.practice.startDemo(id)
-        : await this.api.call('demo_iniciar', { id_demo: id });
+      const result = await this.api.call('demo_iniciar', { id_demo: id });
       if (revision !== this.revision || document.hidden) await this.stop();
-      else if (this.earlyDemo && (this.practice.enabled ? this.practice.isCurrentDemo(this.earlyDemo)
-        : this.earlyDemo.id_ejecucion === result.id_ejecucion)) this.finishDemo(this.earlyDemo);
-      else this.execution = this.practice.enabled ? result.id_demo : result.id_ejecucion;
+      else if (this.earlyDemo?.id_ejecucion && this.earlyDemo.id_ejecucion === result.id_ejecucion) this.finishDemo(this.earlyDemo);
+      else this.execution = result.id_ejecucion;
     } catch (error) {
       this.show(error.message);
       await this.stop();
@@ -552,7 +542,6 @@ class DrivePage {
   }
 
   async heartbeat() {
-    if (this.practice.enabled) return;
     const revision = this.revision;
     if (this.renewing === revision || (!this.execution && !this.lease)) return;
     this.renewing = revision;
@@ -617,7 +606,7 @@ class DrivePage {
   bindInputs() {
     window.addEventListener('keydown', event => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || !this.api.socket ||
-          event.target.closest?.('input,select,[contenteditable],#control-options button,#control-modes button,#open-control-options,#open-control-modes,#logout')) return;
+          event.target.closest?.('input,select,[contenteditable],#control-options button,#open-control-options,#logout')) return;
       if ($('key-settings').open && event.target.closest?.('button')) return;
       const action = actions.find(item => this.keys[item.code] === event.code);
       if (!action) return;

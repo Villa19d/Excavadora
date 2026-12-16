@@ -5,9 +5,6 @@ export class ControlPresentation {
   constructor() {
     this.page = document.body;
     this.controls = get('controls');
-    this.mode = get('operation-mode');
-    this.switch = this.controls.querySelector('.operation-switch');
-    this.banner = this.controls.querySelector('.practice-banner');
     this.progress = this.controls.querySelector('.demo-progress');
     this.feedback = this.controls.querySelector('.function-feedback');
     this.timers = new Map();
@@ -16,16 +13,6 @@ export class ControlPresentation {
       const readout = stick.closest('.stick-card').querySelector('.input-readout');
       return [stick, { readout, value: readout.querySelector('.input-value'), current: 0, target: 0 }];
     }));
-    for (const button of this.switch.querySelectorAll('button')) {
-      button.addEventListener('click', () => {
-        if (this.mode.disabled || this.mode.value === button.dataset.operation) return;
-        this.mode.value = button.dataset.operation;
-        this.mode.dispatchEvent(new Event('change', { bubbles: true }));
-        if (this.mode.value === 'physical') this.flash('risk', 700);
-      });
-    }
-    this.mode.hidden = true;
-    this.switch.hidden = false;
     this.functions = [...this.controls.querySelectorAll('[data-code]')].map((button, index) => {
       const tile = document.createElement('div');
       tile.className = 'function-tile';
@@ -76,12 +63,6 @@ export class ControlPresentation {
   }
 
   update({ execution, armed, functions, commands }) {
-    this.switch.dataset.operation = this.mode.value;
-    for (const button of this.switch.querySelectorAll('button')) {
-      button.disabled = this.mode.disabled;
-      button.setAttribute('aria-pressed', String(button.dataset.operation === this.mode.value));
-    }
-    this.banner.hidden = this.mode.value !== 'rest';
     this.page.toggleAttribute('data-panel-demo', Boolean(execution));
     this.progress.hidden = !execution;
     if (!execution) this.demoStep(null);
@@ -96,6 +77,16 @@ export class ControlPresentation {
       tile.tabIndex = reason ? 0 : -1;
       if (reason) tile.setAttribute('aria-label', button.getAttribute('aria-label') + '. ' + reason);
       else tile.removeAttribute('aria-label');
+    }
+  }
+
+  hint(text) {
+    const hint = get('manual-hint');
+    if (hint.textContent === text) return;
+    hint.textContent = text;
+    if (!reduced.matches) {
+      this.hintAnimation?.cancel();
+      this.hintAnimation = hint.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 180 });
     }
   }
 
