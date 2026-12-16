@@ -86,6 +86,10 @@
         </form>
       </div>
     </div>
+    <div class="control-feedback">
+      <p id="receipt" role="status" hidden></p>
+      <p id="notice" class="notice" aria-live="polite"></p>
+    </div>
     <div class="assist-guides">
       <section id="camera-guide" class="assist-guide" aria-labelledby="camera-guide-title">
         <div class="assist-guide-header">
@@ -198,13 +202,29 @@
             <span>Entrada · Propulsión</span><span class="input-value">0%</span><i aria-hidden="true"></i>
           </div>
         </section>
-        <section class="control-model" aria-label="Gemelo digital de la excavadora">
-          <div id="control-model-viewport" class="control-model-viewport"></div>
-          <div class="model-hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <output id="control-model-speed" class="control-model-speed" aria-label="Velocidad del modelo 3D">Velocidad 3D ×1</output>
-          <p id="control-model-status" role="status">Cargando la excavadora 3D…</p>
-          <button type="button" id="control-model-reset" aria-label="Restablecer la vista trasera de la excavadora" hidden>Centrar</button>
-        </section>
+        <div class="control-visuals">
+          <section class="control-model" aria-label="Gemelo digital de la excavadora">
+            <div id="control-model-viewport" class="control-model-viewport"></div>
+            <div class="model-hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <output id="control-model-speed" class="control-model-speed" aria-label="Velocidad del modelo 3D">Velocidad 3D ×1</output>
+            <p id="control-model-status" role="status">Cargando la excavadora 3D…</p>
+            <button type="button" id="control-model-reset" aria-label="Restablecer la vista trasera de la excavadora" hidden>Centrar</button>
+          </section>
+          <section class="card gesture-card" id="gesture-card" aria-label="Cámara de gestos" hidden>
+            <h2 class="gesture-title">Cámara en vivo</h2>
+            <div class="gesture-frame">
+              <div id="gesture-preview" class="gesture-preview">
+                <video id="gesture-video" playsinline muted aria-label="Vista de la cámara"></video>
+                <canvas id="gesture-landmarks" class="gesture-landmarks" aria-hidden="true"></canvas>
+                <div class="gesture-center" aria-hidden="true"></div>
+              </div>
+            </div>
+            <div class="gesture-readout">
+              <p id="gesture-status" class="muted" role="status"></p>
+              <p id="gesture-movement" class="gesture-movement" role="status">Sin movimiento</p>
+            </div>
+          </section>
+        </div>
         <section class="card stick-card">
           <div class="stick-label"><h2>Pala</h2><span>↑ ← ↓ →</span></div>
           <div class="stick-area">
@@ -218,20 +238,6 @@
           </div>
         </section>
       </div>
-      <section class="card gesture-card" id="gesture-card" aria-label="Cámara de gestos" hidden>
-        <h2 class="gesture-title">Cámara en vivo</h2>
-        <div class="gesture-frame">
-          <div id="gesture-preview" class="gesture-preview">
-            <video id="gesture-video" playsinline muted aria-label="Vista de la cámara"></video>
-            <canvas id="gesture-landmarks" class="gesture-landmarks" aria-hidden="true"></canvas>
-            <div class="gesture-center" aria-hidden="true"></div>
-          </div>
-        </div>
-        <div class="gesture-readout">
-          <p id="gesture-status" class="muted" role="status"></p>
-          <p id="gesture-movement" class="gesture-movement" role="status">Sin movimiento</p>
-        </div>
-      </section>
       <div class="control-commands">
         <section class="card actions" aria-labelledby="functions-heading">
           <h2 id="functions-heading">Funciones</h2>
@@ -281,10 +287,6 @@
         </section>
       </div>
     </section>
-    <div class="control-feedback">
-      <p id="receipt" role="status" hidden></p>
-      <p id="notice" class="notice" aria-live="polite"></p>
-    </div>
   </main>
   <section id="recorrido" class="field-tour" aria-labelledby="field-title" tabindex="-1">
     <div class="field-stage">

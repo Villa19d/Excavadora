@@ -44,11 +44,6 @@
 }
 
 @media (min-width: 750px) and (min-height: 601px), (min-width: 1367px) {
-  .control-page:not([data-mobile-control]) .console:not(:has(.gesture-card:not([hidden]))) {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(var(--control-view-min, 200px), 1fr) min-content;
-    grid-template-areas: "toolbar toolbar" "sticks sticks" "actions demo";
-  }
   .control-page:not([data-mobile-control]) .control-commands .button-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
@@ -70,21 +65,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(96px, 1.2fr) minmax(85px, 1fr);
   }
-  .control-model { grid-column: 1 / -1; grid-row: 1; }
+  .control-visuals { grid-column: 1 / -1; grid-row: 1; }
   .control-page .console { grid-template-rows: auto minmax(185px, 1fr) auto auto; }
-  .control-page .console:has(.gesture-card:not([hidden])) {
-    grid-template-rows: auto minmax(100px, .8fr) minmax(185px, 1fr) auto auto;
-  }
 }
 
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 1366px) {
-  .control-page .console:not(:has(.gesture-card:not([hidden]))) {
-    grid-template-rows: auto minmax(64px, 1fr) min-content min-content;
-    grid-template-areas: "toolbar toolbar toolbar" "vehicle model bucket" "vehicle actions bucket" "vehicle demo bucket";
+  .control-page:not([data-mobile-control]) .console {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(185px, 1fr) auto;
+    grid-template-areas: "toolbar toolbar" "sticks sticks" "actions demo";
   }
-  .control-page .console:has(.gesture-card:not([hidden])) {
-    grid-template-rows: auto minmax(64px, 1fr) min-content min-content;
-    grid-template-areas: "toolbar toolbar toolbar" "camera model bucket" "vehicle actions bucket" "vehicle demo bucket";
-  }
-  .control-model { grid-area: model; }
 }

@@ -46,10 +46,6 @@
   grid-template-areas: "model model" "vehicle bucket" "commands commands";
 }
 
-.control-page[data-mobile-control] #controls:has(.gesture-card:not([hidden])) {
-  grid-template-rows: minmax(176px, 1.4fr) minmax(104px, .85fr) auto;
-  grid-template-areas: "camera camera" "model model" "commands commands";
-}
 
 #header-control-status > .toolbar {
   grid-column: 1 / -1;
@@ -88,10 +84,9 @@
 .control-page[data-mobile-control] .mode-menu-items .mode-buttons button span { display: block; }
 
 .control-page[data-mobile-control] .stick-grid { display: contents; }
-.control-page[data-mobile-control] .control-model { grid-area: model; }
+.control-page[data-mobile-control] .control-visuals { grid-area: model; }
 .control-page[data-mobile-control] .stick-card:first-child { grid-area: vehicle; }
 .control-page[data-mobile-control] .stick-card:last-child { grid-area: bucket; }
-.control-page[data-mobile-control] #controls:has(.gesture-card:not([hidden])) .stick-card { display: none; }
 .control-page[data-mobile-control] .stick-card { grid-template-rows: auto minmax(0, 1fr); }
 .control-page[data-mobile-control] .stick-label { justify-content: center; }
 .control-page[data-mobile-control] .stick-label > span,
@@ -200,9 +195,6 @@
   .control-page[data-mobile-control] #controls {
     grid-template-rows: minmax(78px, 1.2fr) minmax(70px, 1fr) auto;
   }
-  .control-page[data-mobile-control] #controls:has(.gesture-card:not([hidden])) {
-    grid-template-rows: minmax(116px, 1fr) minmax(54px, .68fr) auto;
-  }
 }
 
 @media (orientation: landscape) {
@@ -212,11 +204,6 @@
     grid-template-areas: "vehicle model bucket" "commands commands commands";
   }
 
-  .control-page[data-mobile-control] #controls:has(.gesture-card:not([hidden])) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: minmax(126px, 1fr) auto;
-    grid-template-areas: "camera model" "commands commands";
-  }
 
 }
 

@@ -29,9 +29,14 @@
 }
 .control-page #controls:not([hidden]) :is(.toolbar-tools > label, .stick-legend) { color: var(--panel-muted); }
 .control-page #controls:not([hidden]) .stick-card {
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(min-content, 1fr) auto auto;
   gap: 5px;
 }
+.control-page #controls:not([hidden]) .stick-area {
+  --control-stick-size: clamp(76px, 17svh, 180px);
+  min-block-size: var(--control-stick-size);
+}
+.control-page #controls:not([hidden]) .stick { width: min(100%, var(--control-stick-size)); }
 .stick-label h2::before { content: "01 · "; color: var(--panel-accent); }
 .stick-card:last-child .stick-label h2::before { content: "02 · "; }
 .control-page #controls:not([hidden]) .stick {
@@ -261,21 +266,77 @@
   border-color: var(--panel-line);
 }
 .control-page:has(#controls:not([hidden])) .assist-guide-result { color: #ffd397; }
+.control-page #kiwi-recovery button {
+  color: #f8efe2;
+  background: #242b31;
+  border-color: #8b8581;
+}
+.control-page #kiwi-recovery #kiwi-retry {
+  color: #1a1308;
+  background: #f2a81d;
+  border-color: #f4bc55;
+}
 .control-page:has(#controls:not([hidden])) :is(#notice:not([data-tone]), .method-warning) { color: #ffc1b2; }
 .control-page .shell:has(.console:not([hidden])) > .control-feedback:has(p:not([hidden]):not(:empty)) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 8;
   background: #1d2023;
   color: #dcd2c4;
+}
+.control-page .shell:has(.console:not([hidden])) > .control-feedback:has(.notice:not(:empty):not([data-tone="info"])) {
+  background: #36291a;
+  border: 1px solid #b9873e;
+  border-inline-start: 3px solid #e8ad5c;
+  border-radius: 5px;
+}
+.control-page:has(#controls:not([hidden])) .control-feedback .notice:not([data-tone]) { color: #ffe3ac; }
+.control-page .control-visuals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: var(--space);
+}
+.control-page .control-visuals > :is(.control-model, .gesture-card) {
+  grid-area: auto;
+  min-width: 0;
+}
+.control-page .control-visuals:has(.gesture-card:not([hidden])) {
+  grid-template-rows: minmax(138px, 1fr) minmax(164px, 1fr);
+  min-block-size: calc(302px + var(--space));
+}
+@media (min-width: 1000px) {
+  .control-page .control-visuals:has(.gesture-card:not([hidden])) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: minmax(172px, 1fr);
+    min-block-size: 172px;
+  }
 }
 .control-page:has(#controls:not([hidden])) #stop {
   position: relative;
   box-shadow: inset 0 0 0 2px #e2735845;
 }
+.control-page .stick-grid:has(.gesture-card:not([hidden])) {
+  min-block-size: min-content;
+}
+.control-page[data-mobile-control] #controls:not([hidden]):has(.gesture-card:not([hidden])) {
+  grid-template-rows: auto minmax(min-content, 1.35fr) minmax(108px, 1fr) auto;
+}
+@media (orientation: landscape) and (min-width: 681px) {
+  .control-page[data-mobile-control] #controls:not([hidden]):has(.gesture-card:not([hidden])) {
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+  }
+}
 
 @media (min-width: 900px) and (min-height: 650px) {
   .control-page:not([data-mobile-control], [data-assist-mode]):has(#controls:not([hidden])) .shell {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
+  .control-page:not([data-mobile-control], [data-assist-mode]):has(#controls:not([hidden])) .control-feedback { grid-row: 2; }
+  .control-page:not([data-mobile-control], [data-assist-mode]) #controls:not([hidden]) { grid-row: 3; }
   .control-page:not([data-mobile-control]):has(#controls:not([hidden])) .page-heading { display: flex; }
   .control-page:not([data-mobile-control]):has(#controls:not([hidden])) .page-heading h1 {
     padding-inline-start: 12px;
@@ -536,10 +597,6 @@
     grid-template-rows: auto minmax(122px, 1.35fr) minmax(108px, 1fr) auto;
     grid-template-areas: "toolbar toolbar" "model model" "vehicle bucket" "commands commands";
   }
-  .control-page[data-mobile-control] #controls:not([hidden]):has(.gesture-card:not([hidden])) {
-    grid-template-rows: auto minmax(158px, 1.4fr) minmax(104px, .85fr) auto;
-    grid-template-areas: "toolbar toolbar" "camera camera" "model model" "commands commands";
-  }
   .control-page[data-mobile-control] #controls:not([hidden]) .toolbar #open-bindings,
   .control-page[data-mobile-control] .motion-confirmation button { min-height: 44px; }
 }
@@ -554,11 +611,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(120px, 1fr) auto;
     grid-template-areas: "toolbar toolbar toolbar" "vehicle model bucket" "commands commands commands";
-  }
-  .control-page[data-mobile-control] #controls:not([hidden]):has(.gesture-card:not([hidden])) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto minmax(131px, 1fr) auto;
-    grid-template-areas: "toolbar toolbar" "camera model" "commands commands";
   }
 }
 @media (prefers-reduced-motion: no-preference) {

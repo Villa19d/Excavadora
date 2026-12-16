@@ -62,9 +62,3 @@
   .assist-guide { font-size: .82rem; }
   .assist-guide-tile { display: grid; }
 }
-
-@media (min-width: 750px) and (min-height: 601px) {
-  .control-page:not([data-mobile-control]) .console:has(.gesture-card:not([hidden])) {
-    grid-template-rows: auto minmax(210px, 1fr) auto;
-  }
-}
