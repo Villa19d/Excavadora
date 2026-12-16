@@ -1,6 +1,7 @@
 import { AccessForm, VehicleApi, vehicleId } from './api.js';
 import { codeNames } from './twin-config.js';
 import { showDatabaseStatus } from './database-status.js';
+import { MonitorActivity } from './monitor-activity.js';
 
 const dateFormat = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short' });
 const timeFormat = new Intl.DateTimeFormat('es-MX', { timeStyle: 'medium', hourCycle: 'h23' });
@@ -9,10 +10,13 @@ function parts(value) {
   if (typeof value !== 'string') return ['—', '—'];
   // El servidor puede entregar una fecha guardada sin información de zona horaria.
   const unzoned = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.\d+)?$/.exec(value);
-  if (unzoned) return [`${unzoned[3]}/${unzoned[2]}/${unzoned[1]}`, unzoned[4], 'Hora del registro'];
+  if (unzoned) return [`${unzoned[3]}/${unzoned[2]}/${unzoned[1]}`, unzoned[4], 'Hora del registro',
+    `${unzoned[1]}-${unzoned[2]}-${unzoned[3]}T${unzoned[4].slice(0, 2)}`];
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return ['—', '—'];
-  return [dateFormat.format(date), timeFormat.format(date)];
+  const pad = number => String(number).padStart(2, '0');
+  const hour = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}`;
+  return [dateFormat.format(date), timeFormat.format(date), undefined, hour];
 }
 
 function outcome(event) {
@@ -43,6 +47,9 @@ class Monitor {
     this.heartbeat = document.querySelector('#heartbeat');
     this.reportStatus = document.querySelector('#device-report-status');
     this.reportDetail = document.querySelector('#device-report-detail');
+    this.signal = document.querySelector('#monitor-rssi');
+    this.signalDetail = document.querySelector('#monitor-rssi-detail');
+    this.chart = new MonitorActivity();
     this.activity = [];
     this.traffic = [];
     this.heartbeat.addEventListener('change', () => this.renderFrames());
@@ -56,6 +63,7 @@ class Monitor {
       this.session = null;
       clearInterval(this.reportTimer);
       this.renderReport();
+      this.chart.stale();
       this.status('Sin datos actualizados · conexión interrumpida');
       document.querySelector('#last-detail').textContent = 'Última orden conocida · conexión en vivo interrumpida';
     });
@@ -87,6 +95,7 @@ class Monitor {
     this.activity = [];
     this.traffic = [];
     this.renderFrames();
+    this.chart.pending();
     this.status('Cargando historial…');
     this.reconcile(true);
   }
@@ -106,6 +115,15 @@ class Monitor {
     else if (report) status = age >= reportStaleMs ? 'Sin reportes recientes' : 'Reportes recientes';
     if (this.reportStatus.textContent !== status) this.reportStatus.textContent = status;
     this.reportDetail.hidden = !report;
+    const wifi = report?.modo === 'wifi';
+    const rssi = wifi && Number.isInteger(report.rssi_dbm) ? `${report.rssi_dbm} dBm` : '—';
+    const signalDetail = !this.session ? 'Monitoreo desconectado'
+      : !report ? 'Esperando reporte'
+        : !wifi ? 'Conexión por cable'
+          : rssi === '—' ? 'El reporte no incluye señal'
+            : age >= reportStaleMs ? 'Última lectura · sin reporte reciente' : 'Última lectura del vehículo';
+    if (this.signal.textContent !== rssi) this.signal.textContent = rssi;
+    if (this.signalDetail.textContent !== signalDetail) this.signalDetail.textContent = signalDetail;
     if (report) {
       const mode = report.modo === 'wifi' ? 'Wi-Fi' : 'Conexión por cable';
       const signal = Number.isInteger(report.rssi_dbm) ? ` · Señal Wi-Fi ${report.rssi_dbm} dBm` : '';
@@ -163,6 +181,7 @@ class Monitor {
         this.status(this.rows.length ? 'Historial actualizado' : 'Sin órdenes guardadas');
       } catch {
         if (this.session === session) {
+          this.chart.stale();
           showDatabaseStatus('rds-health', 'Sin acceso al historial');
           this.status('Error al consultar el historial · sin datos actualizados');
         }
@@ -215,10 +234,12 @@ class Monitor {
   render() {
     const target = document.querySelector('#movements');
     let hasUnzoned = false;
+    const hours = [];
     target.replaceChildren();
     for (const [index, row] of this.rows.entries()) {
       const tr = target.insertRow();
-      const [date, hour, source] = parts(row.fecha_hora);
+      const [date, hour, source, bucket] = parts(row.fecha_hora);
+      if (bucket) hours.push(bucket);
       for (const value of [index + 1, row.comando, date]) {
         tr.insertCell().textContent = value ?? '—';
       }
@@ -242,6 +263,7 @@ class Monitor {
       cell.colSpan = 4;
       cell.textContent = 'Todavía no hay movimientos.';
     }
+    this.chart.update(hours, this.rows.length);
   }
 
   renderFrames() {
