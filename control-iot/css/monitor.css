@@ -232,3 +232,67 @@
   .monitor-dashboard .monitor-history :is(th, td) { font-size: .74rem; }
   .monitor-dashboard .connection-strip > span { white-space: normal; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .monitor-dashboard {
+    --monitor-enter-scale: 1;
+    --monitor-enter-ease: cubic-bezier(.2, .75, .25, 1);
+  }
+  .monitor-dashboard .page-heading {
+    animation: monitor-heading-in calc(.46s * var(--monitor-enter-scale)) var(--monitor-enter-ease) backwards;
+  }
+  .monitor-dashboard .login { position: relative; }
+  .monitor-dashboard .login {
+    animation: monitor-login-in calc(.78s * var(--monitor-enter-scale)) var(--monitor-enter-ease) calc(.12s * var(--monitor-enter-scale)) backwards;
+  }
+  .monitor-dashboard .login::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 42%, #f2a81d38 48%, #ffdab753 50%, #f2a81d25 53%, transparent 60%)
+      right / 260% 100% no-repeat;
+    animation: monitor-login-sweep calc(.94s * var(--monitor-enter-scale)) ease-out calc(.24s * var(--monitor-enter-scale)) both;
+  }
+  .monitor-dashboard .login :is(.login-field, .login-connect, .remember-code) {
+    animation: monitor-detail-in calc(.45s * var(--monitor-enter-scale)) var(--monitor-enter-ease)
+      calc(var(--monitor-enter-scale) * var(--monitor-item-delay, .33s)) backwards;
+  }
+  .monitor-dashboard .login-connect { --monitor-item-delay: .46s; }
+  .monitor-dashboard .remember-code { --monitor-item-delay: .53s; }
+
+  .monitor-dashboard #monitor > .monitor-card {
+    animation: monitor-detail-in calc(.46s * var(--monitor-enter-scale)) var(--monitor-enter-ease)
+      calc(var(--monitor-enter-scale) * var(--monitor-item-delay, 0s)) backwards;
+  }
+  .monitor-dashboard .monitor-metric-signal { --monitor-item-delay: .07s; }
+  .monitor-dashboard .monitor-metric-command { --monitor-item-delay: .14s; }
+  .monitor-dashboard .monitor-metric-count { --monitor-item-delay: .21s; }
+  .monitor-dashboard .monitor-live { --monitor-item-delay: .28s; }
+  .monitor-dashboard .monitor-history { --monitor-item-delay: .35s; }
+  .monitor-dashboard .monitor-activity { --monitor-item-delay: .42s; }
+  /* Mantiene visible el control enfocado sin reiniciar la entrada al perder el foco. */
+  .monitor-dashboard .login:focus-within,
+  .monitor-dashboard .login:focus-within :is(.login-field, .login-connect, .remember-code),
+  .monitor-dashboard #monitor:focus-within > .monitor-card {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .monitor-dashboard .login:focus-within::after { visibility: hidden; }
+}
+
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .monitor-dashboard { --monitor-enter-scale: .72; }
+}
+
+@keyframes monitor-heading-in { from { opacity: .25; transform: translateY(-9px); } }
+@keyframes monitor-login-in {
+  from { opacity: .35; transform: translateY(16px); border-color: #9e6c33; }
+  55% { opacity: 1; border-color: #d59a56; }
+}
+@keyframes monitor-login-sweep {
+  from { background-position: right; opacity: .85; }
+  to { background-position: left; opacity: 0; }
+}
+@keyframes monitor-detail-in { from { opacity: .35; transform: translateY(8px); } }
