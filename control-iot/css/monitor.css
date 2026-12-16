@@ -1,0 +1,234 @@
+.monitor-dashboard {
+  background:
+    radial-gradient(ellipse at 48% 0%, #2e2921 0%, transparent 46%),
+    linear-gradient(180deg, #15191c, #101316 74%);
+}
+
+.monitor-dashboard > .shell {
+  --monitor-accent: #f2a81d;
+  --monitor-ink: #f8f0e5;
+  --monitor-mono: "IBM Plex Mono", Consolas, "Liberation Mono", monospace;
+  --monitor-line: #57514b;
+  --green: var(--monitor-ink);
+  --muted: #c5b9a9;
+  --paper: #1c2125;
+  --line: var(--monitor-line);
+  width: min(1620px, calc(100% - 2 * clamp(12px, 4.5vw, 82px)));
+  margin-block: clamp(20px, 4vw, 52px);
+  color: var(--monitor-ink);
+  color-scheme: dark;
+}
+
+.monitor-dashboard .page-heading h1 {
+  border-inline-start: 4px solid var(--monitor-accent);
+  padding-inline-start: clamp(10px, 1.25vw, 18px);
+}
+.monitor-dashboard #status {
+  background: #28251f;
+  color: #f3dbc0;
+  border: 1px solid #695746;
+  border-radius: 4px;
+  font-family: var(--monitor-mono);
+}
+.monitor-dashboard #status::before { border-radius: 1px; background: #e7ac5d; }
+.monitor-dashboard #status[data-state="ready"]::before { background: #8bdda0; }
+.monitor-dashboard #status[data-state="offline"]::before { background: #ff887b; }
+
+.monitor-dashboard #monitor {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas: "report signal command count" "live live history history" "live live activity activity";
+  grid-template-rows: auto auto 1fr;
+  align-items: stretch;
+  gap: clamp(10px, 1.45vw, 24px);
+}
+.monitor-dashboard :is(.login, .monitor-card) {
+  min-width: 0;
+  margin-block: 0;
+  border: 1px solid var(--monitor-line);
+  border-radius: 8px;
+  background: linear-gradient(155deg, #25292c, #191e22 77%);
+  box-shadow: inset 0 1px #ffffff0c, 0 8px 20px #0004;
+}
+.monitor-dashboard .login {
+  width: min(100%, 540px);
+  margin-inline: 0;
+}
+.monitor-dashboard .login #token {
+  background: #111518;
+  border-color: #787067;
+}
+.monitor-dashboard .login .login-reveal {
+  color: #ffe1b0;
+  background: #2a2a27;
+}
+.monitor-dashboard .login .login-connect {
+  color: #1c1407;
+  background: var(--monitor-accent);
+}
+
+.monitor-dashboard .monitor-metric {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: clamp(12px, 1.7vw, 26px);
+  background:
+    radial-gradient(ellipse at 106% 135%, #e49c2a38, transparent 60%),
+    linear-gradient(145deg, #262a2d, #1b1f23);
+  border-bottom-color: #986b37;
+}
+.monitor-dashboard #monitor > .monitor-metric { border-top: 1px solid var(--monitor-line); }
+.monitor-metric-report { grid-area: report; }
+.monitor-metric-signal { grid-area: signal; }
+.monitor-metric-command { grid-area: command; }
+.monitor-metric-count { grid-area: count; }
+.monitor-history { grid-area: history; }
+.monitor-live { grid-area: live; }
+.monitor-activity { grid-area: activity; }
+.monitor-dashboard .monitor-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--monitor-mono);
+  font-size: clamp(.86rem, 1.2vw, 1.08rem);
+  line-height: 1.25;
+  letter-spacing: -.015em;
+}
+.monitor-dashboard .monitor-card h2 svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  color: #eeb669;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.monitor-dashboard :is(.monitor-metric strong, .monitor-metric #last-command, .monitor-metric #device-report-status) {
+  display: block;
+  margin: 0;
+  color: var(--monitor-ink);
+  font-size: clamp(1.05rem, 2.25vw, 2.25rem);
+  font-weight: 740;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.monitor-dashboard :is(#monitor-rssi, #monitor-order-count) {
+  font-family: var(--monitor-mono);
+  font-variant-numeric: tabular-nums;
+}
+.monitor-dashboard .monitor-metric p { margin: 0; line-height: 1.4; color: var(--muted); font-size: .78rem; }
+.monitor-dashboard .monitor-card :is(.frames, table) { font-variant-numeric: tabular-nums; }
+
+.monitor-dashboard :is(.monitor-history, .monitor-live, .monitor-activity) { padding: clamp(12px, 1.65vw, 22px); }
+.monitor-dashboard .monitor-history p { margin: 7px 0; }
+.monitor-dashboard .monitor-history :is(#history-status, #history-clock-note) {
+  font-family: var(--monitor-mono);
+  font-size: .72rem;
+  color: #c7baa8;
+}
+.monitor-dashboard .table-scroll {
+  border: 1px solid #4a4540;
+  border-radius: 5px;
+  max-height: 300px;
+}
+.monitor-dashboard table { margin-top: 0; font-size: .84rem; }
+.monitor-dashboard th {
+  position: sticky;
+  top: 0;
+  color: #e8c391;
+  background: #2b2927;
+  font-family: var(--monitor-mono);
+}
+.monitor-dashboard .monitor-history :is(th, td) { padding: 7px clamp(4px, .7vw, 10px); border-color: #403d39; }
+.monitor-dashboard .monitor-history :is(td:nth-child(3), td:nth-child(4)) { font-family: var(--monitor-mono); }
+.monitor-dashboard .monitor-history td:last-child { white-space: nowrap; }
+.monitor-dashboard table tbody tr:last-child td { border-bottom: 0; }
+.monitor-dashboard .history-clock-source { font-size: .68rem; }
+.monitor-dashboard .monitor-live .section-title { gap: 8px; }
+.monitor-dashboard .monitor-live .section-title label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  font-weight: 500;
+}
+.monitor-dashboard input[type="checkbox"] { accent-color: var(--monitor-accent); }
+.monitor-dashboard .frames {
+  margin: 12px 0 0;
+  max-height: min(500px, 55svh);
+  border: 1px solid #4a4540;
+  border-radius: 5px;
+  background: #171b1f;
+}
+.monitor-dashboard .frames:empty { display: none; }
+.monitor-dashboard .frames details {
+  padding: 10px;
+  border-color: #403d39;
+  overflow-wrap: anywhere;
+}
+.monitor-dashboard .frames li:last-child details { border: 0; }
+.monitor-dashboard .frames summary { font-size: .84rem; cursor: pointer; }
+.monitor-dashboard .frames summary::marker { color: #edb16a; }
+.monitor-dashboard .frames pre { color: #e6cba6; background: #11161a; padding: 8px; border-radius: 4px; }
+.monitor-dashboard #notice { color: #ffd2a3; }
+.monitor-dashboard #notice:empty { display: none; }
+
+.monitor-dashboard #monitor-activity-caption { margin: 6px 0 9px; }
+#monitor-activity-chart {
+  display: block;
+  width: 100%;
+  height: 180px;
+  border-radius: 5px;
+  background: #161b20;
+}
+#monitor-activity-chart line { stroke: #423c34; }
+#monitor-activity-chart text { fill: #d3c3ac; font: 11px Consolas, monospace; }
+#monitor-activity-chart .activity-line {
+  fill: none;
+  stroke: #f3b35a;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#monitor-activity-chart circle { fill: #ffd28d; stroke: #4a3825; stroke-width: 1; }
+#monitor-activity-data { margin-top: 8px; color: #dfc5a1; font-size: .78rem; }
+#monitor-activity-data summary { cursor: pointer; }
+#monitor-activity-list { padding-inline-start: 1.2em; font-family: var(--monitor-mono); }
+
+.monitor-dashboard .connection-strip {
+  color: #ebdec9;
+  background: #181c20;
+  border-color: #54463a;
+  font-family: Consolas, monospace;
+}
+.monitor-dashboard .connection-strip > span { border-color: #54463a; align-items: center; }
+.monitor-dashboard .connection-strip > span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: #e8ab50;
+}
+.monitor-dashboard .connection-strip > span:has([data-state="ready"])::before { background: #88db9c; }
+.monitor-dashboard .connection-strip > span:has([data-state="offline"])::before { background: #ff8276; }
+.monitor-dashboard .connection-strip b { color: #d4c4af; }
+.monitor-dashboard .connection-strip b[data-state="ready"] { color: #a8e8b5; }
+.monitor-dashboard .connection-strip b[data-state="offline"] { color: #ffb0a4; }
+.monitor-dashboard .connection-strip b::before { content: none; }
+
+@media (max-width: 930px) {
+  .monitor-dashboard #monitor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "report signal" "command count" "live live" "history history" "activity activity";
+    grid-template-rows: auto;
+  }
+}
+@media (max-width: 440px) {
+  .monitor-dashboard .monitor-card h2 { gap: 5px; }
+  .monitor-dashboard .monitor-card h2 svg { width: 16px; height: 16px; }
+  .monitor-dashboard .monitor-history :is(th, td) { font-size: .74rem; }
+  .monitor-dashboard .connection-strip > span { white-space: normal; }
+}
