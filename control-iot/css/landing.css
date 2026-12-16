@@ -1,0 +1,459 @@
+.landing-mobile-nav, .landing-health, .login-welcome { display: none; }
+
+.control-page:has(#login:not([hidden])) {
+  --landing-accent: #f2a81d;
+  --landing-muted: #c6c1ba;
+  --landing-mono: "IBM Plex Mono", Consolas, "Liberation Mono", monospace;
+  --landing-gutter: clamp(16px, 4.5vw, 88px);
+  --landing-width: min(1800px, calc(100% - 2 * var(--landing-gutter)));
+  --landing-header: clamp(64px, 5vw, 100px);
+  --intro-scale: 1;
+  --intro-ease: cubic-bezier(.2, .72, .24, 1);
+  color-scheme: dark;
+  color: #faf8f5;
+  background: #111112;
+  display: flow-root;
+  height: auto;
+  min-height: 100svh;
+  overflow: clip visible;
+  position: relative;
+  isolation: isolate;
+}
+
+.control-page:has(#login:not([hidden]))::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: max(100svh, 650px);
+  background:
+    radial-gradient(ellipse at 55% 44%, #98590e70, transparent 41%),
+    radial-gradient(ellipse at 43% 66%, #422b1780, transparent 48%),
+    linear-gradient(#09090a, #151516 68%, #111112);
+}
+
+.control-page:has(#login:not([hidden])) > .header {
+  --stripe: 7px;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-areas: "brand navigation telemetry";
+  position: relative;
+  z-index: 2;
+  align-items: stretch;
+  gap: 0;
+  min-height: var(--landing-header);
+  padding: 0 clamp(8px, 1.25vw, 26px) var(--stripe);
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 8px 26px #0006;
+}
+.control-page:has(#login:not([hidden])) > .header:has(> :is(#open-control-options, #install, #logout):not([hidden])) {
+  grid-template-columns: auto auto 1fr auto;
+  grid-template-areas: "brand navigation telemetry options";
+}
+.control-page:has(#login:not([hidden])) > .header::after {
+  inset: auto 0 0;
+}
+.control-page:has(#login:not([hidden])) .header .brand {
+  grid-area: brand;
+  margin: 0;
+  align-self: stretch;
+  gap: clamp(7px, .8vw, 16px);
+  padding-inline-end: clamp(12px, 1.6vw, 30px);
+  border-inline-end: 1px solid #ffffff16;
+  font: 750 clamp(1.02rem, 1.7vw, 2.05rem)/1 "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
+  letter-spacing: -.035em;
+  text-transform: uppercase;
+}
+.control-page:has(#login:not([hidden])) .header .brand span { display: inline; }
+.control-page:has(#login:not([hidden])) .header .brand img {
+  display: block;
+  width: clamp(34px, 4vw, 76px);
+  height: auto;
+}
+.control-page:has(#login:not([hidden])) .header nav {
+  grid-area: navigation;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+}
+.control-page:has(#login:not([hidden])) .header .landing-mobile-nav { display: none; }
+.control-page[data-mobile-control]:has(#login:not([hidden])) .header .landing-mobile-nav { display: flex; }
+.control-page:has(#login:not([hidden])) .header nav a {
+  --landing-notch: polygon(0 100%, 12% 0, 88% 0, 100% 100%);
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0 clamp(8px, 1.2vw, 24px);
+  min-height: 42px;
+  white-space: nowrap;
+  color: #bdb5a8;
+  border: 0;
+  border-radius: 0;
+  font: 500 clamp(.7rem, 1.02vw, 1.13rem)/1 var(--landing-mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.control-page:has(#login:not([hidden])) .header nav a:is([aria-current], :hover) {
+  color: #fff3dd;
+  background: linear-gradient(0deg, #80562625, transparent 78%);
+}
+.control-page:has(#login:not([hidden])) .header nav a[aria-current] { z-index: 1; }
+.control-page:has(#login:not([hidden])) .header nav a[aria-current]::before,
+.control-page:has(#login:not([hidden])) .header nav a[aria-current]::after {
+  position: absolute;
+  content: "";
+  inset-inline: -2px;
+  clip-path: var(--landing-notch);
+}
+.control-page:has(#login:not([hidden])) .header nav a[aria-current]::before {
+  height: 13px;
+  bottom: calc(-1 * var(--stripe));
+  background: var(--landing-accent);
+}
+.control-page:has(#login:not([hidden])) .header nav a[aria-current]::after {
+  height: 12px;
+  inset-inline: 0;
+  bottom: calc(-1 * var(--stripe));
+  background: #1b1916;
+}
+.control-page:has(#login:not([hidden])) .header :is(#stop:disabled, [data-sign-in]) { display: none; }
+.control-page:has(#login:not([hidden])) .header :is(#open-control-options, #install, #logout) {
+  grid-area: options;
+  align-self: center;
+  justify-self: end;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid #ffffff2b;
+  border-radius: 4px;
+  background: #18191a;
+  color: #e6d9c1;
+  font: 600 clamp(.7rem, .85vw, .9rem)/1.15 var(--landing-mono);
+  text-transform: uppercase;
+}
+.control-page:has(#login:not([hidden])) .header:has(#logout:not([hidden])) {
+  grid-template-columns: auto auto 1fr auto auto;
+  grid-template-areas: "brand navigation telemetry options logout";
+}
+.control-page:has(#login:not([hidden])) .header #logout { grid-area: logout; margin-inline-start: 8px; }
+.control-page:has(#login:not([hidden])) .landing-health { display: contents; }
+.control-page:has(#login:not([hidden])) .landing-health .connection-strip {
+  grid-area: telemetry;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: end;
+  align-items: center;
+  align-self: stretch;
+  padding: 0;
+  margin-inline: auto 0;
+  gap: 0 !important;
+  border: 0;
+  background: transparent;
+  color: #e7e0d4;
+  font: 500 clamp(.66rem, .82vw, .98rem)/1.23 var(--landing-mono);
+}
+.control-page:has(#login:not([hidden])) .landing-health .connection-strip > span {
+  display: grid;
+  grid-template: auto auto / 8px minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(5px, .7vw, 13px);
+  row-gap: 2px;
+  padding: 3px clamp(7px, 1vw, 20px);
+  border: 0;
+  border-inline-start: 1px solid #ffffff19;
+  text-transform: uppercase;
+}
+.control-page:has(#login:not([hidden])) .landing-health .connection-strip > span::before {
+  --lamp: #e8ab50;
+  content: "";
+  grid-area: 1 / 1 / 3;
+  width: 7px;
+  height: 7px;
+  background: var(--lamp);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lamp) 26%, transparent), 0 0 11px color-mix(in srgb, var(--lamp) 65%, transparent);
+}
+.control-page:has(#login:not([hidden])) .landing-health .connection-strip > span:has([data-state="ready"])::before { --lamp: #7bdf99; }
+.control-page:has(#login:not([hidden])) .landing-health .connection-strip > span:has([data-state="offline"])::before { --lamp: #ff655d; }
+.landing-health .health-reading { grid-area: 2 / 2; min-width: 0; text-transform: none; }
+.control-page:has(#login:not([hidden])) .landing-health .connection-strip b {
+  color: #c1ab87;
+  font-size: .92em;
+  font-weight: 450;
+  white-space: normal;
+}
+.control-page:has(#login:not([hidden])) .landing-health .connection-strip b[data-state="offline"] { color: #ff9b92; }
+.control-page:has(#login:not([hidden])) .landing-health .connection-strip b::before { content: none; }
+
+.control-page .shell:has(#login:not([hidden])) {
+  --hero-gap: clamp(22px, 5vw, 100px);
+  width: var(--landing-width);
+  min-height: calc(100svh - var(--landing-header) - env(safe-area-inset-top));
+  grid-template-rows: auto;
+  align-content: center;
+  overflow: visible;
+  padding: clamp(16px, 3svh, 42px) 0;
+  gap: 8px;
+}
+.control-page .shell:has(#login:not([hidden])) .page-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.control-page .shell:has(#login:not([hidden])) .page-heading h1 { display: none; }
+.control-page .shell:has(#login:not([hidden])) .login-welcome {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--hero-gap);
+}
+.landing-showcase, .landing-access { min-width: 0; }
+.landing-stage {
+  position: relative;
+  width: min(100%, 120svh);
+  aspect-ratio: 1.37;
+  container-type: inline-size;
+  isolation: isolate;
+  overflow: clip;
+  overflow-clip-margin: 5px;
+}
+.control-page .landing-title {
+  position: absolute;
+  inset: 20% auto auto 0;
+  margin: 0;
+  font: 900 24cqw/.88 Impact, "Arial Narrow", "Arial Black", sans-serif;
+  letter-spacing: .008em;
+  color: #fffdfa;
+  transform: scaleX(.65);
+  transform-origin: left top;
+}
+.landing-title > span { display: block; white-space: nowrap; }
+.landing-title > span + span { margin-top: .075em; }
+.landing-title i { display: inline-block; font-style: normal; }
+.landing-model { position: absolute; inset: -6% -4%; pointer-events: none; }
+.landing-model[data-fallback] {
+  background: url("../assets/excavadora-970.webp") center bottom / 94% auto no-repeat;
+  mask-image: radial-gradient(ellipse at 50% 52%, #000 37%, transparent 74%);
+}
+.landing-model canvas { display: block; width: 100%; height: 100%; }
+
+.landing-access { width: min(100%, 540px); justify-self: center; }
+.control-page .landing-access .login {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(20px, 3.5svh, 36px) clamp(19px, 2.4vw, 36px);
+  gap: clamp(8px, 1.45svh, 15px);
+  border: 1px solid #d6c4a15c;
+  border-top-color: #e0caa999;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, #e5caa48c, #e5caa400 74%) 11px 3px / 42% 1px no-repeat,
+    linear-gradient(135deg, #2a2726df, #141618ea 55%, #151619df);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 42px #0007, inset 0 0 0 3px #ffffff05;
+}
+.landing-access .login-field { gap: 7px; }
+.landing-access #access-title {
+  color: #fffdfa;
+  font-size: clamp(1.52rem, 2.4vw, 2.5rem);
+  font-weight: 680;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+.landing-access p {
+  margin: 0;
+  color: #dfd7cd;
+  font-size: clamp(.86rem, 1.1vw, 1rem);
+}
+.landing-access .access-label {
+  margin-top: clamp(4px, 1.3svh, 12px);
+  color: #ded0b9;
+  font: 500 .72rem/1.2 var(--landing-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.landing-access #token {
+  min-height: 46px;
+  padding-inline-start: 40px;
+  border-radius: 6px;
+  background: #0e0f10;
+  border-color: #e9d4ae57;
+}
+.landing-access #token::placeholder { color: #b6ada2; }
+.access-key {
+  position: absolute;
+  inset: 0 auto 0 12px;
+  width: 17px;
+  height: 17px;
+  margin: auto 0;
+  fill: none;
+  stroke: var(--landing-accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.landing-access .login-reveal { background: transparent; color: #e0d6ca; }
+.landing-access .login-connect, .landing-account > a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px 29px;
+  border-radius: 6px;
+  font-size: clamp(.9rem, 1.33vw, 1.06rem);
+}
+.landing-access .login-connect {
+  background: var(--landing-accent);
+  border-color: #ffc467;
+  color: #181106;
+  font-weight: 740;
+}
+.landing-access :is(.login-connect, .landing-account > a) > span {
+  position: absolute;
+  inset-inline-end: 10px;
+  font-size: 1.25em;
+  line-height: 1;
+}
+.landing-access .login .remember-code {
+  min-height: 32px;
+  color: #f1ebe2;
+  font-size: clamp(.81rem, 1.05vw, .94rem);
+  font-weight: 530;
+}
+.landing-access #remember-code { accent-color: var(--landing-accent); }
+.landing-access .access-outage {
+  color: #ffb7ad;
+  padding-inline-start: 9px;
+  border-inline-start: 2px solid #ff655d;
+  font-size: .81rem;
+}
+.landing-access .access-outage a {
+  color: #ffd395;
+  font-weight: 680;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.landing-account { display: grid; gap: 7px; text-align: center; }
+.landing-account > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--landing-muted);
+  font-size: .77rem;
+}
+.landing-account > span::before,
+.landing-account > span::after { content: ""; flex: 1; height: 1px; background: #ffffff35; }
+.landing-account > a { border: 1px solid #ffffff54; color: #f5ebdc; font-weight: 650; }
+.landing-account > a:hover { background: #ffffff14; border-color: #ffd494; }
+.landing-account > p { font-size: .8rem; }
+.landing-access :focus-visible, .control-page:has(#login:not([hidden])) .header :focus-visible {
+  outline-color: var(--landing-accent);
+  outline-offset: -2px;
+}
+.control-page .shell:has(#login:not([hidden])) > .control-feedback {
+  width: min(100%, 540px);
+  justify-self: end;
+}
+.control-page .shell:has(#login:not([hidden])) > .control-feedback .notice { color: #ffd0b8; }
+
+@media (max-width: 900px) {
+  .control-page:has(#login:not([hidden])) { --landing-gutter: clamp(13px, 3.2vw, 28px); }
+  .control-page:has(#login:not([hidden])) > .header { --stripe: 5px; }
+  .control-page .shell:has(#login:not([hidden])) { --hero-gap: clamp(16px, 3vw, 30px); }
+}
+@media (max-width: 760px) {
+  .control-page:has(#login:not([hidden])) > .header,
+  .control-page:has(#login:not([hidden])) > .header:has(> :is(#open-control-options, #install):not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand options" "telemetry telemetry" "navigation navigation";
+  }
+  .control-page:has(#login:not([hidden])) > .header:has(#logout:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "brand options logout" "telemetry telemetry telemetry" "navigation navigation navigation";
+  }
+  .control-page:has(#login:not([hidden])) .header .brand { min-height: 48px; border: 0; }
+  .control-page:has(#login:not([hidden])) .header nav a { flex: 1; }
+  .control-page:has(#login:not([hidden])) .landing-health .connection-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    margin: 0;
+    padding-block: 5px;
+    border-block: 1px solid #ffffff15;
+  }
+  .control-page:has(#login:not([hidden])) .landing-health .connection-strip > span { padding-block: 2px; }
+  .control-page:has(#login:not([hidden])) .landing-health .connection-strip > span:first-child { border: 0; }
+  .control-page .shell:has(#login:not([hidden])) { min-height: 0; padding-block: 12px 24px; }
+}
+@media (max-width: 680px) {
+  .control-page:has(#login:not([hidden])) { --intro-scale: .7; }
+  .control-page:has(#login:not([hidden]))::before {
+    background: radial-gradient(ellipse at 72% 23%, #99560c6b, transparent 47%), linear-gradient(#09090a, #111112);
+  }
+  .control-page .shell:has(#login:not([hidden])) .login-welcome {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .landing-stage { width: 100%; max-width: 490px; margin-inline: auto; aspect-ratio: 1.74; }
+  .control-page .landing-access .login { padding-block: 17px; gap: 7px; }
+  .landing-access .login-field { gap: 5px; }
+  .control-page .shell:has(#login:not([hidden])) > .control-feedback { justify-self: center; }
+}
+@media (min-width: 681px) and (max-height: 580px) {
+  .control-page .landing-access .login { padding-block: 16px; gap: 6px; }
+  .landing-access .login-field { gap: 4px; }
+}
+@media (max-width: 680px) and (max-height: 850px) {
+  .landing-stage { width: min(100%, 45svh); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-landing-intro]::before { animation: landing-appear calc(.35s * var(--intro-scale)) ease-out both; }
+  [data-landing-intro] > .header {
+    --intro-from: translateY(-100%);
+    animation: landing-shift calc(.52s * var(--intro-scale)) var(--intro-ease) calc(.68s * var(--intro-scale)) both;
+  }
+  [data-landing-intro] .header .brand,
+  [data-landing-intro] .header nav a,
+  [data-landing-intro] .header #open-control-options {
+    --intro-from: translateY(-7px);
+    animation: landing-enter calc(.32s * var(--intro-scale)) var(--intro-ease) calc((.88s + var(--stagger, 0s)) * var(--intro-scale)) both;
+  }
+  [data-landing-intro] .header nav a:nth-child(1) { --stagger: .09s; }
+  [data-landing-intro] .header nav a:nth-child(2) { --stagger: .16s; }
+  [data-landing-intro] .header nav a:nth-child(3) { --stagger: .23s; }
+  [data-landing-intro] .header #open-control-options { --stagger: .30s; }
+  [data-landing-intro] .header nav a[aria-current]::before,
+  [data-landing-intro] .header nav a[aria-current]::after {
+    animation: landing-notch calc(.32s * var(--intro-scale)) var(--intro-ease) calc(1.35s * var(--intro-scale)) both;
+  }
+  [data-landing-intro] .landing-health .connection-strip > span {
+    animation: landing-appear calc(.22s * var(--intro-scale)) ease-out calc(1.18s * var(--intro-scale)) both;
+  }
+  [data-landing-intro] .landing-health .connection-strip > span::before {
+    animation: landing-appear calc(.19s * var(--intro-scale)) ease-out calc((1.53s + var(--lamp-delay, 0s)) * var(--intro-scale)) both;
+  }
+  [data-landing-intro] .landing-health .connection-strip > span:nth-child(2) { --lamp-delay: .08s; }
+  [data-landing-intro] .landing-health .connection-strip > span:nth-child(3) { --lamp-delay: .16s; }
+  [data-landing-intro] .landing-title i {
+    --intro-from: translateY(.44em);
+    animation: landing-enter calc(.34s * var(--intro-scale)) var(--intro-ease) calc((.15s + var(--letter) * .03s) * var(--intro-scale)) both;
+  }
+  [data-landing-intro] .landing-model { animation: landing-appear calc(.44s * var(--intro-scale)) ease-out calc(.25s * var(--intro-scale)) both; }
+  [data-landing-intro] .landing-access .login {
+    animation: landing-glass calc(.7s * var(--intro-scale)) var(--intro-ease) calc(.85s * var(--intro-scale)) both;
+  }
+}
+
+@keyframes landing-appear { from { opacity: 0; } }
+@keyframes landing-enter { from { opacity: 0; transform: var(--intro-from); } }
+@keyframes landing-shift { from { transform: var(--intro-from); } }
+@keyframes landing-notch { from { opacity: 0; transform: scaleX(.06); } }
+@keyframes landing-glass {
+  from { opacity: 0; transform: translateX(32px); backdrop-filter: blur(0); }
+  55% { opacity: .94; }
+}

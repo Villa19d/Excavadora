@@ -171,7 +171,7 @@
   font-size: .8rem;
 }
 .control-options .apk-download { justify-self: start; }
-.control-page .control-options .site-footer { width: 100%; flex-wrap: wrap; }
+.control-options .footer-inner { padding-inline: 10px; }
 
 @media (orientation: portrait), (max-width: 619px) {
   .control-page[data-mobile-control] #logout { grid-column: 4; grid-row: 1; }
