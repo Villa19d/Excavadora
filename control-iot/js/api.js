@@ -272,7 +272,7 @@ export class AccessForm {
     void conectar();
   }
 
-  constructor(api, role, content, onConnect = async () => {}) {
+  constructor(api, role, content, onConnect = async () => {}, onOffline) {
     const form = document.querySelector('#login');
     if (config.comercial && !personal) {
       form.hidden = true;
@@ -296,6 +296,7 @@ export class AccessForm {
     let accessVersion = 0;
     let attempts = 0;
     let resume = false;
+    let recording = false;
     const retry = () => {
       clearTimeout(reconnectTimer);
       if (!resume || !input.value) return;
@@ -349,15 +350,47 @@ export class AccessForm {
       } catch (error) {
         if (version !== accessVersion) return;
         api.close();
+        if (enteredByUser && onOffline) {
+          let allowed = false;
+          try {
+            const response = await fetch('./api/acceso-grabacion', {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({ code }),
+              signal: AbortSignal.timeout(6000),
+            });
+            allowed = response.status === 204;
+          } catch {
+            // Si falla el respaldo, se conserva el error de conexión original.
+          }
+          if (version !== accessVersion) return;
+          if (allowed) {
+            recording = true;
+            resume = false;
+            clearTimeout(reconnectTimer);
+            api.token = '';
+            input.value = '';
+            onOffline();
+            form.replaceWith(formPosition);
+            content.hidden = false;
+            logoutButton.hidden = false;
+            if (signInLink) signInLink.hidden = true;
+            status.textContent = 'Instancia no conectada';
+            status.dataset.state = 'offline';
+            connectivity.socket('Vista de grabación', 'neutral');
+            return;
+          }
+        }
         form.hidden = false;
         notice.textContent = error.message;
         setStatus('Sin conexión', 'offline');
       } finally {
         submit.disabled = false;
-        if (!api.socket && resume) retry();
+        if (!recording && !api.socket && resume) retry();
       }
     };
     api.addEventListener('disconnect', () => {
+      if (recording) return;
       setStatus('Sin conexión', 'offline');
       if (role !== 'iot-monitor' || !resume) {
         content.hidden = true;
@@ -369,6 +402,7 @@ export class AccessForm {
     form.addEventListener('submit', event => { event.preventDefault(); void connect(true); });
     remember.addEventListener('change', () => { if (!remember.checked) saveCode('localStorage', ''); });
     logoutButton.onclick = () => {
+      if (recording) { location.reload(); return; }
       accessVersion++;
       resume = false;
       content.hidden = true;
