@@ -1,4 +1,5 @@
-const recording = new URLSearchParams(location.search).get('grabacion') === '1';
+const recording = location.pathname.endsWith('/grabacion.html') ||
+  new URLSearchParams(location.search).get('grabacion') === '1';
 if (recording) {
   await import('./control-recording.js');
 } else {

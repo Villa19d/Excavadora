@@ -26,8 +26,19 @@ token.autocomplete = 'off';
 form.querySelector('.remember-code').hidden = true;
 form.querySelector('.landing-account').hidden = true;
 form.querySelector('.access-outage').textContent = 'Vista de grabación sin conexión al servidor.';
-form.querySelector('.login-connect').textContent = 'Entrar con código';
-form.querySelector('.login-connect').disabled = false;
+const submit = form.querySelector('.login-connect');
+submit.textContent = 'Entrar con código';
+submit.disabled = false;
+const useRecordingCode = document.createElement('button');
+useRecordingCode.type = 'button';
+useRecordingCode.className = 'subtle';
+useRecordingCode.textContent = 'Usar código de grabación';
+useRecordingCode.onclick = () => {
+  token.value = recordingCode;
+  token.setCustomValidity('');
+  form.requestSubmit(submit);
+};
+submit.after(useRecordingCode);
 token.addEventListener('input', () => token.setCustomValidity(''));
 reveal.addEventListener('click', () => {
   const show = token.type === 'password';
@@ -38,7 +49,7 @@ reveal.addEventListener('click', () => {
 
 form.addEventListener('submit', event => {
   event.preventDefault();
-  if (token.value !== recordingCode) {
+  if (token.value.toUpperCase() !== recordingCode.toUpperCase()) {
     token.setCustomValidity('El código de grabación es Demo970A.');
     token.reportValidity();
     return;
