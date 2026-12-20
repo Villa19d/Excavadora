@@ -20,7 +20,6 @@ await mkdir(dist, { recursive: true });
 for (const name of ['index.html', 'gemelo.html', 'monitor.html', 'iniciar-sesion.html', 'administracion.html', 'mis-vehiculos.html', 'exhibicion.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'vendor', 'assets', '.well-known']) {
   await cp(new URL(name, root), new URL(name, dist), { recursive: true });
 }
-await cp(new URL('index.html', root), new URL('grabacion.html', dist));
 await cp(new URL('../app/panel/drive-controller.js', root), new URL('js/drive-controller.js', dist));
 await writeFile(new URL('config.js', dist),
   'export default ' + JSON.stringify({ api: api.origin, vehicleId, comercial }) + ';\n');
