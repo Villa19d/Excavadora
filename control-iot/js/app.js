@@ -107,7 +107,6 @@ class DrivePage {
       }
     });
     this.api.addEventListener('disconnect', () => {
-      if (this.readOnly) return;
       $('control-options').hidePopover?.();
       this.controlConfirmed = false;
       this.clearConfirmation();
@@ -125,7 +124,7 @@ class DrivePage {
       void this.controller.halt();
       this.render();
     });
-    new AccessForm(this.api, 'iot-control', $('controls'), () => this.load(), () => this.openReadOnly());
+    new AccessForm(this.api, 'iot-control', $('controls'), () => this.load());
     this.configureMobileOptions();
     this.configureKeys();
     this.bindInputs();
@@ -193,17 +192,6 @@ class DrivePage {
     if (!this.modelLoading) this.modelLoading = this.loadModel();
   }
 
-  openReadOnly() {
-    this.readOnly = true;
-    this.showDevice('Vehículo desconectado', 'offline');
-    this.show('Vehículo desconectado · API no conectada.');
-    $('manual-hint').textContent = 'Controles deshabilitados. El panel está en solo lectura.';
-    document.querySelector('.physical-warning').hidden = true;
-    $('demo-mode-note').textContent = 'La ejecución requiere una conexión con el vehículo.';
-    for (const control of $('controls').querySelectorAll('button, select')) control.disabled = true;
-    if (!this.modelLoading) this.modelLoading = this.loadModel();
-  }
-
   async loadModel() {
     const status = $('control-model-status');
     const reset = $('control-model-reset');
@@ -213,8 +201,7 @@ class DrivePage {
       const viewer = this.modelViewer = new TwinViewer($('control-model-viewport'), this.modelMotion, { followVehicle: true });
       reset.onclick = () => viewer.view('rear');
       viewer.onRendered = () => {
-        status.textContent = this.readOnly ? 'Vista 3D · Vehículo desconectado' : 'El 3D reproduce las órdenes de control';
-        reset.disabled = false;
+        status.textContent = 'El 3D reproduce las órdenes de control';
         reset.hidden = false;
         viewer.onRendered = null;
       };
@@ -223,8 +210,7 @@ class DrivePage {
         status.textContent = 'Vista 3D pausada. Recarga Control para recuperarla.';
       };
     } catch {
-      status.textContent = this.readOnly ? 'No se pudo cargar la vista 3D.'
-        : 'No se pudo cargar la vista 3D. Los mandos siguen disponibles.';
+      status.textContent = 'No se pudo cargar la vista 3D. Los mandos siguen disponibles.';
       this.modelLoading = null;
     }
   }
@@ -292,7 +278,6 @@ class DrivePage {
   }
 
   render() {
-    if (this.readOnly) return;
     const { armed, active, pulse } = this.controller.snapshot();
     const cameraActive = this.assist?.cameraActive;
     const functions = armed && !cameraActive;
@@ -385,7 +370,7 @@ class DrivePage {
   }
 
   hasControlConnection() {
-    return !this.readOnly && Boolean(this.commands && this.api.socket?.readyState === WebSocket.OPEN);
+    return Boolean(this.commands && this.api.socket?.readyState === WebSocket.OPEN);
   }
 
   canLeaveManual() {
@@ -419,7 +404,6 @@ class DrivePage {
   }
 
   press(code, source, options) {
-    if (this.readOnly) return;
     if (code === 0) { void this.stop(); return; }
     if (source === 'camera' ? !this.assist.camera.stream : this.assist.cameraActive) return;
     if (this.gyro.active && source !== 'gyro' && !source.startsWith('button:')) return;
@@ -457,7 +441,7 @@ class DrivePage {
   }
 
   async send(code, options, camera = false) {
-    if (this.readOnly || !this.api.socket || (code !== 0 && (!this.controlConfirmed || options.stillWanted?.() === false))) return cancelledOrder;
+    if (!this.api.socket || (code !== 0 && (!this.controlConfirmed || options.stillWanted?.() === false))) return cancelledOrder;
     const revision = this.revision;
     const timed = options.duration !== undefined;
     const viewRequest = timed ? ++this.modelRequest : this.modelRequest;
@@ -489,7 +473,6 @@ class DrivePage {
   }
 
   stop() {
-    if (this.readOnly) return Promise.resolve(false);
     this.clearConfirmation();
     this.stopModel();
     this.revision++;

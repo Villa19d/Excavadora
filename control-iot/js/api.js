@@ -272,7 +272,7 @@ export class AccessForm {
     void conectar();
   }
 
-  constructor(api, role, content, onConnect = async () => {}, onOffline) {
+  constructor(api, role, content, onConnect = async () => {}) {
     const form = document.querySelector('#login');
     if (config.comercial && !personal) {
       form.hidden = true;
@@ -296,7 +296,6 @@ export class AccessForm {
     let accessVersion = 0;
     let attempts = 0;
     let resume = false;
-    let readOnly = false;
     const retry = () => {
       clearTimeout(reconnectTimer);
       if (!resume || !input.value) return;
@@ -350,33 +349,6 @@ export class AccessForm {
       } catch (error) {
         if (version !== accessVersion) return;
         api.close();
-        if (enteredByUser && onOffline) {
-          let unavailable = false;
-          try {
-            // Esta comprobación no depende del código enviado por el usuario.
-            await new VehicleApi().get('/openapi.json');
-          } catch (probeError) {
-            unavailable = probeError.status == null || probeError.status >= 500;
-          }
-          if (version !== accessVersion) return;
-          if (unavailable) {
-            readOnly = true;
-            resume = false;
-            clearTimeout(reconnectTimer);
-            api.token = '';
-            input.value = '';
-            onOffline();
-            form.replaceWith(formPosition);
-            content.hidden = false;
-            logoutButton.hidden = false;
-            if (signInLink) signInLink.hidden = true;
-            status.textContent = 'API no conectada';
-            status.dataset.state = 'offline';
-            connectivity.socket('Sin sesión', 'neutral');
-            void connectivity.check();
-            return;
-          }
-        }
         form.hidden = false;
         notice.textContent = error.message;
         setStatus('Sin conexión', 'offline');
@@ -386,7 +358,6 @@ export class AccessForm {
       }
     };
     api.addEventListener('disconnect', () => {
-      if (readOnly) return;
       setStatus('Sin conexión', 'offline');
       if (role !== 'iot-monitor' || !resume) {
         content.hidden = true;
@@ -398,7 +369,6 @@ export class AccessForm {
     form.addEventListener('submit', event => { event.preventDefault(); void connect(true); });
     remember.addEventListener('change', () => { if (!remember.checked) saveCode('localStorage', ''); });
     logoutButton.onclick = () => {
-      if (readOnly) { location.reload(); return; }
       accessVersion++;
       resume = false;
       content.hidden = true;
