@@ -124,7 +124,7 @@ class DrivePage {
       void this.controller.halt();
       this.render();
     });
-    new AccessForm(this.api, 'iot-control', $('controls'), () => this.load(), () => this.loadRecording());
+    new AccessForm(this.api, 'iot-control', $('controls'), () => this.load());
     this.configureMobileOptions();
     this.configureKeys();
     this.bindInputs();
@@ -192,17 +192,6 @@ class DrivePage {
     if (!this.modelLoading) this.modelLoading = this.loadModel();
   }
 
-  loadRecording() {
-    this.recording = true;
-    this.showDevice('Vehículo desconectado', 'offline');
-    this.show('Instancia no conectada. El control del vehículo no está disponible.');
-    $('manual-hint').textContent = 'Controles deshabilitados.';
-    document.querySelector('.physical-warning').textContent = 'Vista de grabación';
-    $('demo-mode-note').textContent = 'La ejecución requiere una conexión con el vehículo.';
-    for (const button of $('controls').querySelectorAll('button, select')) button.disabled = true;
-    if (!this.modelLoading) this.modelLoading = this.loadModel();
-  }
-
   async loadModel() {
     const status = $('control-model-status');
     const reset = $('control-model-reset');
@@ -212,8 +201,7 @@ class DrivePage {
       const viewer = this.modelViewer = new TwinViewer($('control-model-viewport'), this.modelMotion, { followVehicle: true });
       reset.onclick = () => viewer.view('rear');
       viewer.onRendered = () => {
-        status.textContent = this.recording ? 'Vista 3D · Vehículo desconectado' : 'El 3D reproduce las órdenes de control';
-        reset.disabled = false;
+        status.textContent = 'El 3D reproduce las órdenes de control';
         reset.hidden = false;
         viewer.onRendered = null;
       };
@@ -222,8 +210,7 @@ class DrivePage {
         status.textContent = 'Vista 3D pausada. Recarga Control para recuperarla.';
       };
     } catch {
-      status.textContent = this.recording ? 'No se pudo cargar la vista 3D.'
-        : 'No se pudo cargar la vista 3D. Los mandos siguen disponibles.';
+      status.textContent = 'No se pudo cargar la vista 3D. Los mandos siguen disponibles.';
       this.modelLoading = null;
     }
   }
@@ -291,7 +278,6 @@ class DrivePage {
   }
 
   render() {
-    if (this.recording) return;
     const { armed, active, pulse } = this.controller.snapshot();
     const cameraActive = this.assist?.cameraActive;
     const functions = armed && !cameraActive;
