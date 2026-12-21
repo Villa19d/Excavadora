@@ -11,6 +11,10 @@ class Settings(BaseSettings):
         env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
     )
 
+    database_url: SecretStr = SecretStr("")
+    postgres_ssl_root_cert: str = "system"
+    servir_panel: bool = True
+
     mysql_host: str = "127.0.0.1"
     mysql_port: int = Field(default=3306, ge=1, le=65535)
     mysql_user: str = "admin"

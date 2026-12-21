@@ -2,6 +2,7 @@ from contextlib import contextmanager
 
 from app.core.errors import ServiceError
 from app.repositories.comercial import ComercialRepository
+from app.repositories.dialect import find_text, insert_id, lock, postgres, utc
 from app.services.demo_service import PHYSICAL_CODES
 
 
@@ -18,8 +19,8 @@ class OperacionComercial(ComercialRepository):
 
     def auditoria(self, token, buscar, inicio, limite):
         with self.administrador(token) as (cur, _):
-            cur.execute("""SELECT id_evento,fecha,actor,accion,recurso,id_recurso,resultado
-                           FROM comercial_auditoria WHERE LOCATE(%s,accion)>0 OR LOCATE(%s,recurso)>0
+            cur.execute(f"""SELECT id_evento,fecha,actor,accion,recurso,id_recurso,resultado
+                           FROM comercial_auditoria WHERE {find_text(cur, "accion")} OR {find_text(cur, "recurso")}
                            ORDER BY id_evento DESC LIMIT %s OFFSET %s""",(buscar,buscar,limite,inicio))
             return cur.fetchall()
 
@@ -30,10 +31,10 @@ class OperacionComercial(ComercialRepository):
             if not modelo:
                 raise ServiceError(422, "Selecciona un modelo activo.")
             if unidad is not None:
-                cur.execute("""SELECT v.id_vehiculo,p.id_usuario,u.id_modelo FROM vehiculos v
+                cur.execute(f"""SELECT v.id_vehiculo,p.id_usuario,u.id_modelo FROM vehiculos v
                                LEFT JOIN comercial_unidades u USING(id_vehiculo)
                                LEFT JOIN comercial_propiedad p USING(id_vehiculo)
-                               WHERE v.id_vehiculo=%s FOR UPDATE""",(unidad,))
+                               WHERE v.id_vehiculo=%s {lock(cur, "v")}""",(unidad,))
                 actual = cur.fetchone()
                 if not actual:
                     raise ServiceError(404, "Unidad inexistente.")
@@ -41,18 +42,19 @@ class OperacionComercial(ComercialRepository):
                     raise ServiceError(409, "Retira la asignación antes de cambiar el modelo o el estado.")
             if ficha.estado == "asignado" and (unidad is None or not actual["id_usuario"]):
                 raise ServiceError(422, "Selecciona un comprador desde Asignar.")
-            activo = ficha.estado != "inactivo"
+            activo = int(ficha.estado != "inactivo")
             if unidad is None:
-                cur.execute("INSERT INTO vehiculos(nombre,modelo,activo) VALUES(%s,%s,%s)",
-                            (ficha.nombre,modelo["nombre"],activo))
-                unidad = cur.lastrowid
+                unidad = insert_id(cur, "INSERT INTO vehiculos(nombre,modelo,activo) VALUES(%s,%s,%s)",
+                                   (ficha.nombre,modelo["nombre"],activo), "id_vehiculo")
                 accion = "alta_unidad"
             else:
                 cur.execute("UPDATE vehiculos SET nombre=%s,modelo=%s,activo=%s WHERE id_vehiculo=%s",
                             (ficha.nombre,modelo["nombre"],activo,unidad))
                 accion = "baja_unidad" if not activo else "editar_unidad"
-            cur.execute("""INSERT INTO comercial_unidades(id_vehiculo,id_modelo,estado) VALUES(%s,%s,%s)
-                           ON DUPLICATE KEY UPDATE id_modelo=%s, estado=%s""",
+            upsert = ("ON CONFLICT (id_vehiculo) DO UPDATE SET id_modelo=%s, estado=%s" if postgres(cur)
+                      else "ON DUPLICATE KEY UPDATE id_modelo=%s, estado=%s")
+            cur.execute(f"""INSERT INTO comercial_unidades(id_vehiculo,id_modelo,estado) VALUES(%s,%s,%s)
+                            {upsert}""",
                         (unidad,ficha.id_modelo,ficha.estado,ficha.id_modelo,ficha.estado))
             auditar(cur,actor,accion,"unidad",unidad)
             return {"id_vehiculo": unidad}
@@ -84,9 +86,10 @@ class OperacionComercial(ComercialRepository):
 
     def demo_privada(self, unidad, demo=None, *, mantenimiento=False):
         with self.database.transaction() as cn, cn.cursor() as cur:
-            cur.execute("""SELECT d.id_demo FROM demos d JOIN comercial_demos_privadas p USING(id_demo)
+            equals = "IS NOT DISTINCT FROM" if postgres(cur) else "<=>"
+            cur.execute(f"""SELECT d.id_demo FROM demos d JOIN comercial_demos_privadas p USING(id_demo)
                            LEFT JOIN comercial_propiedad u ON u.id_vehiculo=d.id_vehiculo
-                           WHERE d.id_vehiculo=%s AND (%s OR NOT (u.id_usuario <=> p.id_usuario))""",
+                           WHERE d.id_vehiculo=%s AND (%s OR NOT (u.id_usuario {equals} p.id_usuario))""",
                         (unidad,mantenimiento))
             ocultas={row[0] for row in cur.fetchall()}
             if demo in ocultas:
@@ -96,8 +99,8 @@ class OperacionComercial(ComercialRepository):
     def guardar_demo(self, token, unidad, ficha, demo=None):
         with self.editor(token,unidad,escritura=True) as (cur,actor,admin):
             if demo is not None:
-                cur.execute("""SELECT p.id_usuario FROM demos d LEFT JOIN comercial_demos_privadas p USING(id_demo)
-                               WHERE d.id_demo=%s AND d.id_vehiculo=%s AND d.activo=1 FOR UPDATE""",(demo,unidad))
+                cur.execute(f"""SELECT p.id_usuario FROM demos d LEFT JOIN comercial_demos_privadas p USING(id_demo)
+                               WHERE d.id_demo=%s AND d.id_vehiculo=%s AND d.activo=1 {lock(cur, "d")}""",(demo,unidad))
                 row=cur.fetchone()
                 if not row or row["id_usuario"] != (None if admin else actor):
                     raise ServiceError(403,"Esta cuenta no puede modificar la demo.")
@@ -110,9 +113,8 @@ class OperacionComercial(ComercialRepository):
                 if any(p.id_comando not in permitidos for p in ficha.pasos):
                     raise ServiceError(422,"Cada paso debe usar un movimiento permitido de esta unidad.")
                 if demo is None:
-                    cur.execute("INSERT INTO demos(id_vehiculo,nombre,descripcion) VALUES(%s,%s,%s)",
-                                (unidad,ficha.nombre,ficha.descripcion))
-                    demo=cur.lastrowid
+                    demo = insert_id(cur, "INSERT INTO demos(id_vehiculo,nombre,descripcion) VALUES(%s,%s,%s)",
+                                     (unidad,ficha.nombre,ficha.descripcion), "id_demo")
                     if not admin:
                         cur.execute("INSERT INTO comercial_demos_privadas VALUES(%s,%s)",(demo,actor))
                     accion="alta_demo"
@@ -147,7 +149,7 @@ class OperacionComercial(ComercialRepository):
             modelos=cur.fetchall()
             cur.execute(f"""SELECT u.id_modelo,u.id_vehiculo,v.nombre,EXISTS(
                            SELECT 1 FROM comercial_exhibiciones e WHERE e.unidad_reservada=u.id_vehiculo
-                           AND e.vence>UTC_TIMESTAMP(6)) reservada FROM comercial_unidades u
+                           AND e.vence>{utc(cur, micros=True)}) reservada FROM comercial_unidades u
                            JOIN vehiculos v USING(id_vehiculo) JOIN comercial_modelos m USING(id_modelo)
                            LEFT JOIN comercial_propiedad p USING(id_vehiculo)
                            WHERE v.activo=1 AND m.activo=1 AND
@@ -165,20 +167,22 @@ class OperacionComercial(ComercialRepository):
                            WHERE u.id_vehiculo=%s AND v.activo=1 AND m.activo=1 AND
                            ((u.estado='exhibicion' AND p.id_usuario IS NULL) OR
                             (u.estado='asignado' AND p.id_usuario IS NOT NULL AND
-                             u.id_vehiculo IN ({seleccion}))) FOR UPDATE""",(unidad,*compartidas))
+                             u.id_vehiculo IN ({seleccion}))) {lock(cur, "u,v,m")}""",(unidad,*compartidas))
             if not cur.fetchone():
                 raise ServiceError(403,"Unidad fuera de exhibición.")
             cur.execute("SELECT codigo,nombre FROM comandos WHERE id_vehiculo=%s AND activo=1",(unidad,))
             comandos={r["codigo"]:r["nombre"] for r in cur.fetchall() if r["codigo"] in permitidos}
             if not comandos:
                 raise ServiceError(409,"La unidad carece de movimientos de exhibición.")
-            cur.execute("""UPDATE comercial_exhibiciones SET cierre=vence,motivo='caducada'
-                           WHERE unidad_reservada=%s AND vence<=UTC_TIMESTAMP(6)""",(unidad,))
-            cur.execute("""INSERT INTO comercial_exhibiciones(id_vehiculo,vence)
-                           VALUES(%s,UTC_TIMESTAMP(6)+INTERVAL %s SECOND)""",(unidad,segundos))
-            return cur.lastrowid,comandos
+            now = utc(cur, micros=True)
+            duration = "(%s * INTERVAL '1 second')" if postgres(cur) else "INTERVAL %s SECOND"
+            cur.execute(f"""UPDATE comercial_exhibiciones SET cierre=vence,motivo='caducada'
+                            WHERE unidad_reservada=%s AND vence<={now}""",(unidad,))
+            reserva = insert_id(cur, f"""INSERT INTO comercial_exhibiciones(id_vehiculo,vence)
+                                        VALUES(%s,{now}+{duration})""", (unidad,segundos), "id_sesion")
+            return reserva,comandos
 
     def finalizar_exhibicion(self, reserva, motivo):
         with self.database.transaction(write=True) as cn,cn.cursor() as cur:
-            cur.execute("""UPDATE comercial_exhibiciones SET cierre=UTC_TIMESTAMP(6),motivo=%s
+            cur.execute(f"""UPDATE comercial_exhibiciones SET cierre={utc(cur, micros=True)},motivo=%s
                            WHERE id_sesion=%s AND cierre IS NULL""",(motivo,reserva))

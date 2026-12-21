@@ -4,9 +4,26 @@ from pathlib import Path
 
 import mysql.connector
 from mysql.connector.abstracts import MySQLConnectionAbstract
+import psycopg
+from psycopg.conninfo import conninfo_to_dict
+from psycopg.rows import dict_row, tuple_row
 
 from app.core.config import PROJECT_ROOT, Settings
 from app.core.errors import DatabaseUnavailable, ServiceError
+
+
+class PostgresCursor(psycopg.Cursor):
+    is_postgres = True
+
+
+class PostgresConnection:
+    is_postgres = True
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    def cursor(self, *, dictionary=False):
+        return self._connection.cursor(row_factory=dict_row if dictionary else tuple_row)
 
 
 class Database:
@@ -16,7 +33,11 @@ class Database:
         self.settings = settings
 
     @contextmanager
-    def transaction(self, *, write: bool = False) -> Iterator[MySQLConnectionAbstract]:
+    def transaction(self, *, write: bool = False) -> Iterator[MySQLConnectionAbstract | PostgresConnection]:
+        if self.settings.database_url.get_secret_value():
+            with self._postgres_transaction(write=write) as connection:
+                yield connection
+            return
         if not self.settings.mysql_password.get_secret_value():
             raise ServiceConfigError()
         tls_options = {}
@@ -82,6 +103,39 @@ class Database:
                     connection.close()
                 except mysql.connector.Error:
                     pass
+
+
+    @contextmanager
+    def _postgres_transaction(self, *, write: bool) -> Iterator[PostgresConnection]:
+        dsn = self.settings.database_url.get_secret_value()
+        if not dsn.startswith(("postgresql://", "postgres://")):
+            raise ServiceConfigError("Configura DATABASE_URL como URL de PostgreSQL.")
+        ca = self.settings.postgres_ssl_root_cert
+        if not ca or (ca != "system" and not Path(ca).is_file()):
+            raise ServiceConfigError("Configura POSTGRES_SSL_ROOT_CERT con una CA válida.")
+        try:
+            host = conninfo_to_dict(dsn).get("host", "")
+            if not host or any(not part or part.startswith(("/", "@")) for part in host.split(",")):
+                raise ServiceConfigError("DATABASE_URL requiere un host TCP para verificar TLS.")
+            with psycopg.connect(
+                dsn, sslmode="verify-full", sslrootcert=ca, gssencmode="disable",
+                connect_timeout=5, cursor_factory=PostgresCursor,
+                options="-c timezone=UTC -c statement_timeout=10000 -c lock_timeout=5000",
+            ) as connection:
+                connection.isolation_level = (
+                    psycopg.IsolationLevel.SERIALIZABLE if write else psycopg.IsolationLevel.REPEATABLE_READ
+                )
+                connection.read_only = not write
+                yield PostgresConnection(connection)
+        except psycopg.Error as exc:
+            code = exc.sqlstate
+            if code == "23505":
+                raise ServiceError(409, "Ya existe un registro con esos valores únicos.") from None
+            if code in {"23503", "23502", "23514", "22001", "22003", "22P02"}:
+                raise ServiceError(422, "Los datos no cumplen las restricciones de la base de datos.") from None
+            if code in {"40001", "40P01", "55P03"}:
+                raise ServiceError(409, "Conflicto entre transacciones. Consulta el recurso antes de reintentar.") from None
+            raise DatabaseUnavailable() from None
 
 
 class ServiceConfigError(DatabaseUnavailable):

@@ -69,6 +69,10 @@ def create_app(settings: Settings | None = None, repository=None, catalog_reposi
         allow_headers=["Authorization", "Content-Type", "ngrok-skip-browser-warning"],
     )
 
+    @application.get("/healthz", include_in_schema=False)
+    async def healthz():
+        return {"status": "ok"}
+
     @application.get("/docs", include_in_schema=False)
     async def swagger(request: Request):
         prefix = request.scope.get("root_path", "").rstrip("/")
@@ -111,7 +115,8 @@ def create_app(settings: Settings | None = None, repository=None, catalog_reposi
 
     application.include_router(router)
     application.include_router(catalog_router)
-    application.include_router(panel_router)
+    if settings.servir_panel:
+        application.include_router(panel_router)
     application.include_router(device_router)
     application.include_router(assist_router)
     application.include_router(socket_router)
