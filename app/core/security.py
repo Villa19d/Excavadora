@@ -55,10 +55,13 @@ async def require_control_token(
 
 
 async def acceso_historial(request: Request, credentials: HTTPAuthorizationCredentials | None = Security(bearer)):
-    if not request.app.state.settings.comercial_habilitado:
+    app = request.app.state
+    token = credentials.credentials if credentials else ""
+    if not app.settings.comercial_habilitado:
+        check_token(app.settings, token)
         yield
         return
     unidad = unidad_de_ruta(request)
-    async with request.app.state.permisos.operacion(unidad):
-        await permiso_operativo(request.app.state, credentials.credentials if credentials else "", unidad)
+    async with app.permisos.operacion(unidad):
+        await permiso_operativo(app, token, unidad)
         yield

@@ -31,7 +31,7 @@ async def movement(id_vehiculo: VehicleId, body: MovementRequest, request: Reque
 @router.get(
     "/vehiculos/{id_vehiculo}/historial", response_model=list[HistoryItem],
     dependencies=[Depends(acceso_historial)], tags=["Historial"], responses=errors, summary="Consultar hasta diez movimientos",
-    description="Orden descendente de fecha_hora e id_historial. Con el módulo comercial requiere permiso sobre la unidad; nunca devuelve más de diez elementos.",
+    description="Requiere código de acceso o una sesión autorizada para la unidad, según el modo. Devuelve hasta diez movimientos en orden descendente por fecha_hora e id_historial.",
 )
 async def history(id_vehiculo: VehicleId, request: Request, limite: int = Query(default=10, ge=1, le=10)):
     return await request.app.state.vehicle_service.history(id_vehiculo, limite)

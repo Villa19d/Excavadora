@@ -21,6 +21,7 @@ class PanelTests(unittest.TestCase):
         self.addCleanup(self.client.__exit__, None, None, None)
         encoded = base64.urlsafe_b64encode(b"panel-test-token").decode().rstrip("=")
         self.protocols = ["iot", "token." + encoded]
+        self.auth = {"Authorization": "Bearer panel-test-token"}
 
     def test_panel_assets_and_existing_api_contract(self):
         self.assertEqual(self.client.get("/panel", follow_redirects=False).headers["location"], "/panel/")
@@ -44,16 +45,15 @@ class PanelTests(unittest.TestCase):
         ) as browser:
             self.assertEqual(browser.accepted_subprotocol, "iot")
             self.assertEqual(browser.receive_json()["tipo"], "estado")
-            auth = {"Authorization": "Bearer panel-test-token"}
-            with self.client.websocket_connect("/ws/vehiculos/1", headers=auth) as postman:
+            with self.client.websocket_connect("/ws/vehiculos/1", headers=self.auth) as postman:
                 postman.receive_json()
                 response = self.client.post(
-                    "/vehiculos/1/movimientos", headers=auth,
+                    "/vehiculos/1/movimientos", headers=self.auth,
                     json={"id_comando": 102, "origen": "Panel web"},
                 )
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(browser.receive_json(), postman.receive_json())
-                history = self.client.get("/vehiculos/1/historial").json()
+                history = self.client.get("/vehiculos/1/historial", headers=self.auth).json()
                 self.assertEqual(history[0]["origen"], "Panel web")
 
     def test_browser_socket_rejects_invalid_auth_origin_and_vehicle(self):
@@ -76,7 +76,7 @@ class PanelTests(unittest.TestCase):
                         pass
 
     def test_browser_socket_finishes_demo_without_adding_history(self):
-        before = self.client.get("/vehiculos/1/historial").json()
+        before = self.client.get("/vehiculos/1/historial", headers=self.auth).json()
         with self.client.websocket_connect(
             "/panel/ws/vehiculos/1", subprotocols=self.protocols,
             headers={"Origin": "http://testserver"},
@@ -84,9 +84,9 @@ class PanelTests(unittest.TestCase):
             browser.receive_json()
             response = self.client.post(
                 "/vehiculos/1/demos", json={"id_demo": 1},
-                headers={"Authorization": "Bearer panel-test-token"},
+                headers=self.auth,
             )
             self.assertEqual(response.status_code, 202)
             events = [browser.receive_json()["tipo"] for _ in range(4)]
             self.assertEqual(events, ["demo_iniciada", "demo_movimiento", "demo_movimiento", "demo_finalizada"])
-        self.assertEqual(before, self.client.get("/vehiculos/1/historial").json())
+        self.assertEqual(before, self.client.get("/vehiculos/1/historial", headers=self.auth).json())
